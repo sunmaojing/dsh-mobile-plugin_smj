@@ -117,6 +117,16 @@ export type CloudflareStatus = {
   starting: boolean
   retrying: boolean
   waitingForPort: boolean
+  /** 当前隧道模式：`quick` = 匿名快速隧道，`named` = 命名隧道（自定义域名）。 */
+  mode?: 'quick' | 'named'
+  /** 命名隧道 ID（仅 named 模式下有值）。 */
+  tunnelId?: string
+  /** 自定义域名（仅 named 模式下有值）。 */
+  hostname?: string
+  /** 凭证文件路径（仅 named 模式下有值）。 */
+  credentialFile?: string
+  /** 命名隧道缺配置 / 启动失败的原因（仅 named 模式，非空时界面据此提示）。 */
+  configError?: string
 }
 
 /**
@@ -683,6 +693,17 @@ export type ConfigPatch = {
    * 手填的「TCP 直连」目标（`主机:端口`，可带 `http://` 前缀）。空串同样合法，表示「清掉这一条」。
    */
   manualTcpUrl?: string
+  /**
+   * Cloudflare 命名隧道（自定义域名）模式：`quick` = 匿名快速隧道（默认），`named` = 命名隧道。
+   * 命名模式下配合 `cloudflareTunnelId` / `cloudflareHostname` / `cloudflareCredentialFile` 使用。
+   */
+  cloudflareTunnelMode?: 'quick' | 'named'
+  /** 命名隧道 ID（`cloudflared tunnel create` 返回的那串）。空串合法，表示清掉。 */
+  cloudflareTunnelId?: string
+  /** 自定义域名（hostname），命名隧道入口。空串合法，表示清掉。 */
+  cloudflareHostname?: string
+  /** 凭证文件路径（`<tunnel-id>.json`）。空串合法，表示清掉。 */
+  cloudflareCredentialFile?: string
 }
 
 /**

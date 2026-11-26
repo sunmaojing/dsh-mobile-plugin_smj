@@ -15,7 +15,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 
-const { createCloudflaredRunner, extractTunnelUrl } = require('../lib/cloudflared/runner.cjs');
+const { createCloudflaredRunner, extractTunnelUrl, namedTunnelMissing, buildNamedConfig } = require('../lib/cloudflared/runner.cjs');
 
 const BANNER = '2026-11-22T10:00:00Z INF |  https://brave-lamp-trycloudflare.trycloudflare.com  |';
 const REGISTERED = '2026-11-22T10:00:02Z INF Registered tunnel connection connIndex=0 connection=abc event=1 ip=198.41.200.13 location=hkg12 protocol=quic';
@@ -337,6 +337,109 @@ test('全新机器：available 反映平台能否跑 cloudflared，与二进制�
   const st = runner.status();
   assert.equal(st.running, false);
   assert.equal(st.available, expected);
+});
+
+test('命名隧道：namedTunnelMissing 按隧道 ID/域名/凭证依次提示', () => {
+  assert.equal(namedTunnelMissing({ mode: 'quick' }), '');
+  assert.equal(namedTunnelMissing(null), '');
+  assert.match(namedTunnelMissing({ mode: 'named', tunnelId: '', hostname: '', credentialFile: '' }), /隧道 ID/);
+  assert.match(namedTunnelMissing({ mode: 'named', tunnelId: 'abc', hostname: '', credentialFile: '' }), /域名/);
+  assert.match(namedTunnelMissing({ mode: 'named', tunnelId: 'abc', hostname: 'a.example.com', credentialFile: '' }), /凭证文件/);
+  assert.equal(namedTunnelMissing({ mode: 'named', tunnelId: 'abc', hostname: 'a.example.com', credentialFile: '/x.json' }), '');
+});
+
+test('命名隧道：buildNamedConfig 写出 ingress 指向本机落点端口', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cloudflared-named-'));
+  const configPath = buildNamedConfig({ hostname: 'relay.example.com', port: 18788, dir });
+  assert.equal(configPath, path.join(dir, 'named-tunnel.yml'));
+  const body = fs.readFileSync(configPath, 'utf8');
+  assert.match(body, /hostname: relay\.example\.com/);
+  assert.match(body, /service: http:\/\/127\.0\.0\.1:18788/);
+  assert.match(body, /http_status:404/);
+});
+
+test('命名隧道：named 模式 spawn 参数换成 tunnel run + config + credentials，URL 用自定义域名', async () => {
+  const named = { mode: 'named', tunnelId: 'tun-abc', hostname: 'relay.example.com', credentialFile: '/fake/creds.json' };
+  const credDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cloudflared-cred-'));
+  fs.writeFileSync(path.join(credDir, 'creds.json'), '{}');
+  named.credentialFile = path.join(credDir, 'creds.json');
+  const published = [];
+  const { runner, children, spawns } = harness({
+    port: 18788,
+    onAddress: async (value, isCurrent) => { if (isCurrent()) published.push(value); },
+    ensure: async () => ({ ok: true, path: '/fake/cloudflared' }),
+  });
+  // 注入命名隧道：createCloudflaredRunner 的 options.namedTunnel。
+  // harness 没有该参数，这里直接重建一个带 namedTunnel 的 runner。
+  const namedRunner = createCloudflaredRunner({
+    root: tempDir(),
+    portOf: () => 18788,
+    ensureBin: async () => ({ ok: true, path: '/fake/cloudflared' }),
+    spawnImpl: (binary, args) => { spawns.push({ binary, args }); const child = fakeChild(); children.push(child); return child; },
+    namedTunnel: () => named,
+    onAddress: async (value, isCurrent) => { if (isCurrent()) published.push(value); },
+  });
+  const st = await namedRunner.start();
+  assert.equal(st.starting, true, '进程起来、边缘没连上：停启动中');
+  assert.equal(st.mode, 'named');
+  assert.equal(st.hostname, 'relay.example.com');
+  assert.equal(st.tunnelId, 'tun-abc');
+  assert.equal(st.url, 'https://relay.example.com', '显示层提前给出自定义域名（与快速隧道 banner 一致，显示可早于连接）');
+  assert.deepEqual(published, [], '连接边缘前不发布给总控');
+  assert.equal(spawns.length, 1);
+  assert.equal(spawns[0].args[0], 'tunnel');
+  assert.equal(spawns[0].args[1], 'run');
+  assert.equal(spawns[0].args[2], 'tun-abc');
+  assert.equal(spawns[0].args[3], '--config');
+  assert.match(spawns[0].args[4], /named-tunnel\.yml$/);
+  assert.equal(spawns[0].args[5], '--credentials-file');
+  assert.equal(spawns[0].args[6], named.credentialFile);
+  assert.equal(spawns[0].args[7], '--no-autoupdate');
+  children[0].stderr.emit('data', `${REGISTERED}\n`);
+  assert.equal(namedRunner.status().running, true);
+  assert.equal(namedRunner.status().url, 'https://relay.example.com', '命名隧道 URL 就是自定义域名');
+  assert.deepEqual(published, ['https://relay.example.com'], '连上边缘后发布自定义域名');
+  await namedRunner.stop();
+});
+
+test('命名隧道：缺配置时不起进程、configError 给出缺哪项', async () => {
+  let spawns = 0;
+  const runner = createCloudflaredRunner({
+    root: tempDir(),
+    portOf: () => 18788,
+    ensureBin: async () => ({ ok: true, path: '/fake/cloudflared' }),
+    spawnImpl: () => { spawns += 1; return fakeChild(); },
+    namedTunnel: () => ({ mode: 'named', tunnelId: '', hostname: '', credentialFile: '' }),
+  });
+  const st = await runner.start();
+  assert.equal(spawns, 0, '缺配置不该起进程');
+  assert.match(st.configError, /隧道 ID/);
+  assert.match(st.error, /隧道 ID/);
+});
+
+test('命名隧道：凭证文件不存在时如实报错，不起进程', async () => {
+  let spawns = 0;
+  const runner = createCloudflaredRunner({
+    root: tempDir(),
+    portOf: () => 18788,
+    ensureBin: async () => ({ ok: true, path: '/fake/cloudflared' }),
+    spawnImpl: () => { spawns += 1; return fakeChild(); },
+    namedTunnel: () => ({ mode: 'named', tunnelId: 'tun-abc', hostname: 'relay.example.com', credentialFile: '/no/such/creds.json' }),
+  });
+  const st = await runner.start();
+  assert.equal(spawns, 0);
+  assert.match(st.error, /凭证文件不存在/);
+  assert.match(st.configError, /凭证文件不存在/);
+});
+
+test('命名隧道：quick 模式 status 保持 mode=quick、configError 为空', async () => {
+  const { runner } = harness({});
+  const st = runner.status();
+  assert.equal(st.mode, 'quick');
+  assert.equal(st.configError, '');
+  assert.equal(st.tunnelId, '');
+  assert.equal(st.hostname, '');
+  assert.equal(st.credentialFile, '');
 });
 
 test('起进程后迟迟拿不到地址：状态报「连不上 Cloudflare」，不崩、不假装运行中', async () => {

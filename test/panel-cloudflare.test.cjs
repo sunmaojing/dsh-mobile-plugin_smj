@@ -77,7 +77,7 @@ test('CloudflarePanel 失败按现有方式在行下给红字提示', () => {
 test('CloudflareDialog 只做窗口外壳，内容交给共用的 CloudflarePanel', () => {
   const dialog = read('React', 'src', 'components', 'CloudflareDialog.tsx');
   assert.match(dialog, /import \{ CloudflarePanel \} from '\.\/CloudflarePanel\.tsx'/, '内容来自共用组件');
-  assert.match(dialog, /<CloudflarePanel status=\{status\} onChanged=\{onChanged\} \/>/, '弹窗只把状态与回调传下去');
+  assert.match(dialog, /<CloudflarePanel status=\{status\} onChanged=\{onChanged\} saveConfig=\{saveConfig\} \/>/, '弹窗只把状态、回调与保存通道传下去');
   assert.doesNotMatch(dialog, /cloudflareStart|cloudflareStop/, '开关与请求逻辑只在 CloudflarePanel 一份');
 });
 
