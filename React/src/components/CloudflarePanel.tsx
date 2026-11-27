@@ -9,9 +9,11 @@
  * 读数来自上层每 3 秒刷新的 `status.cloudflare`；switch 的回包只插一拍即时值，
  * 下一轮仍以宿主为准。
  *
- * 命名隧道（自定义域名）配置栏：模式切换 + 隧道 ID / 自定义域名 / 凭证文件路径三项，
- * 保存走 `saveConfig`（/api/relay/config）落盘；宿主在状态里回显 mode/tunnelId/hostname/
- * credentialFile，这里据此回填，保存成功后刷新一次。
+ * 命名隧道（自定义域名）配置栏：模式切换 + 隧道 token / 自定义域名两格。token 就是 Cloudflare
+ * 面板「创建隧道」时给的那串（cloudflared tunnel run --token 直接用，内嵌隧道 ID 与凭证，不必
+ * 另配 config.yml）；域名与站点映射在面板 Routes 里配好即可。
+ * 保存走 `saveConfig`（/api/relay/config）落盘；宿主在状态里回显 mode/tunnelToken/tunnelId/
+ * hostname，这里据此回填，保存成功后刷新一次。
  */
 import { Button } from '@appica/ui-react/button'
 import { Field, FieldLabel } from '@appica/ui-react/field'
@@ -101,9 +103,9 @@ export function CloudflarePanel({ status, onChanged, saveConfig }: Props) {
         retrying: reply.retrying ?? false,
         waitingForPort: reply.waitingForPort ?? false,
         mode: reply.mode ?? (cf?.mode ?? 'quick'),
+        tunnelToken: reply.tunnelToken ?? cf?.tunnelToken ?? '',
         tunnelId: reply.tunnelId ?? cf?.tunnelId ?? '',
         hostname: reply.hostname ?? cf?.hostname ?? '',
-        credentialFile: reply.credentialFile ?? cf?.credentialFile ?? '',
         configError: reply.configError ?? cf?.configError ?? '',
       })
       onChanged?.()
@@ -124,21 +126,19 @@ export function CloudflarePanel({ status, onChanged, saveConfig }: Props) {
   // 表单草稿：开窗时从宿主回显；status 每 3 秒换一次，但用户正在敲的字不能被轮询盖掉，
   // 所以只在值从宿主来时刷新一次（见下方 effect）。
   const [namedMode, setNamedMode] = useState<'quick' | 'named'>(cf?.mode ?? 'quick')
-  const [namedId, setNamedId] = useState(cf?.tunnelId ?? '')
+  const [namedToken, setNamedToken] = useState(cf?.tunnelToken ?? '')
   const [namedHost, setNamedHost] = useState(cf?.hostname ?? '')
-  const [namedCred, setNamedCred] = useState(cf?.credentialFile ?? '')
 
   // 宿主状态变化时同步一次草稿（status 引用每轮都换，拿它当依赖即可）；
   // 但保存中不盖，免得把用户刚敲的字冲掉。
   useEffect(() => {
     if (namedBusy) return
     setNamedMode(cf?.mode ?? 'quick')
-    setNamedId(cf?.tunnelId ?? '')
+    setNamedToken(cf?.tunnelToken ?? '')
     setNamedHost(cf?.hostname ?? '')
-    setNamedCred(cf?.credentialFile ?? '')
   }, [status.cloudflare]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** 保存命名隧道配置：只在三项齐全（或切回 quick）时允许；空串 = 清掉对应字段。 */
+  /** 保存命名隧道配置：token 与域名两格（或切回 quick）；空串 = 清掉对应字段。 */
   async function saveNamed() {
     if (namedBusy || !saveConfig) return
     setNamedBusy(true)
@@ -146,9 +146,8 @@ export function CloudflarePanel({ status, onChanged, saveConfig }: Props) {
     try {
       const patch: ConfigPatch = {
         cloudflareTunnelMode: namedMode,
-        cloudflareTunnelId: namedId.trim(),
+        cloudflareTunnelToken: namedToken.trim(),
         cloudflareHostname: namedHost.trim().replace(/\/+$/, ''),
-        cloudflareCredentialFile: namedCred.trim(),
       }
       await saveConfig(patch)
       setNamedNote({ ok: true, text: t('panel.cloudflare.namedSaved') })
@@ -200,13 +199,13 @@ export function CloudflarePanel({ status, onChanged, saveConfig }: Props) {
             <>
               <p className="text-xs leading-5 text-foreground-muted">{t('panel.cloudflare.namedHint')}</p>
               <Field>
-                <FieldLabel htmlFor="cloudflare-tunnel-id">{t('panel.cloudflare.tunnelId')}</FieldLabel>
+                <FieldLabel htmlFor="cloudflare-tunnel-token">{t('panel.cloudflare.tunnelToken')}</FieldLabel>
                 <Input
-                  inputProps={{ id: 'cloudflare-tunnel-id', className: 'font-mono' }}
-                  value={namedId}
-                  placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                  inputProps={{ id: 'cloudflare-tunnel-token', className: 'font-mono' }}
+                  value={namedToken}
+                  placeholder="eyJhIjoi..."
                   disabled={namedBusy}
-                  onChange={(event) => setNamedId(event.target.value)}
+                  onChange={(event) => setNamedToken(event.target.value)}
                 />
               </Field>
               <Field>
@@ -217,16 +216,6 @@ export function CloudflarePanel({ status, onChanged, saveConfig }: Props) {
                   placeholder="tunnel.example.com"
                   disabled={namedBusy}
                   onChange={(event) => setNamedHost(event.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="cloudflare-credential-file">{t('panel.cloudflare.credentialFile')}</FieldLabel>
-                <Input
-                  inputProps={{ id: 'cloudflare-credential-file', className: 'font-mono' }}
-                  value={namedCred}
-                  placeholder="C:\Users\me\.cloudflared\xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.json"
-                  disabled={namedBusy}
-                  onChange={(event) => setNamedCred(event.target.value)}
                 />
               </Field>
             </>
