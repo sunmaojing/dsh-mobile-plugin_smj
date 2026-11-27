@@ -19,7 +19,7 @@
  * 1.9MB/s、一天两百多 GB 全打了水漂。回执里没有这个字段（老中转）一律按「存」处理，
  * 行为与加这个能力之前一字不差。
  *
- * 跑法：`node dsh-mobile-plugin/test/mirror-frame-slim.test.cjs`。
+ * 跑法：`node dsh-mobile-plugin-smj/test/mirror-frame-slim.test.cjs`。
  */
 
 const test = require('node:test');

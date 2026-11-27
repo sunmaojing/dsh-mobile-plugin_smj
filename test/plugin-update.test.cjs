@@ -111,7 +111,7 @@ function ctxWith(runtime) {
 /** 让假注册表回一个给定版本。 */
 function stubRegistry(version) {
   globalThis.fetch = async (url) => {
-    assert.match(String(url), /\/dsh-mobile-plugin\/latest$/, '应该问 latest 而不是整份文档');
+    assert.match(String(url), /\/dsh-mobile-plugin-smj\/latest$/, '应该问 latest 而不是整份文档');
     return { ok: true, status: 200, json: async () => ({ version }) };
   };
 }
@@ -138,7 +138,7 @@ test('status 把 lastApply 收成前端要的那几格，注册表原始响应�
       refreshRequired: false,
       failure: null,
       check: { installedVersion: '0.2.99', latestVersion: '0.2.100', updateAvailable: true, source: 'npm' },
-      command: 'pnpm add dsh-mobile-plugin@0.2.100',
+      command: 'pnpm add dsh-mobile-plugin-smj@0.2.100',
     },
   });
   const res = fakeRes();

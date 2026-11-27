@@ -33,7 +33,7 @@ const DSH_HOME = path.join(TMP, 'dsh-home');
 process.env.DSH_MOBILE_PROFILE_NODE_MODULES = PROFILE_NM;
 process.env.DSH_HOME = DSH_HOME;
 
-const PLUGIN = 'dsh-mobile-plugin';
+const PLUGIN = 'dsh-mobile-plugin-smj';
 
 /** 造一代（自包含：package.json + lib/impl.js），并把它接到 profile 的链接上。 */
 function install(version) {
@@ -90,7 +90,7 @@ test('判新版与装包同源：优先问 npm，市场说没新版也拦不住'
   // 盘上那一代带真实形态的查询模块：查 npm 注册表（本地假源），带出更新说明。
   fs.writeFileSync(path.join(pkgDir, 'lib', 'update-registry.cjs'), `
     exports.checkForUpdate = async ({ installedVersion, base, source }) => {
-      const res = await fetch(base + '/dsh-mobile-plugin/latest');
+      const res = await fetch(base + '/dsh-mobile-plugin-smj/latest');
       const manifest = await res.json();
       const cmp = (a, b) => {
         const x = String(a).split('-')[0].split('.').map(Number);

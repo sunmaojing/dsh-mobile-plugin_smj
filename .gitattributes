@@ -1,0 +1,10 @@
+# 一律按 LF 进出仓库：测试里有按「源码文本」做探针的守卫，CRLF 会让它们静默失效。
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.tgz binary
+*.exe binary

@@ -4,7 +4,7 @@
  * 守卫：写扩展的人拿到的那份文档，真的在这条 npm 发布链上。
  *
  * 起因：作者文档与样例原本放在**仓库根的 `docs/`**，而 `files` 白名单只收插件包内的东西 ——
- * 于是文档在仓库里写得再全，`npm install dsh-mobile-plugin` 之后一个字都看不到，作者只能去
+ * 于是文档在仓库里写得再全，`npm install dsh-mobile-plugin-smj` 之后一个字都看不到，作者只能去
  * 翻 GitHub。2026-11-11 有人在 issue 里问到「npm 包里找不到第 8 节」才发现。
  *
  * 这类错误在仓库里全都测不出来：文件在、内容对、文档之间互相引用得也对，只有装上之后才
@@ -47,8 +47,8 @@ function packedFiles() {
 }
 
 test('文档与样例住在插件包里，不在仓库根的 docs/', () => {
-  assert.ok(fs.existsSync(DOC), '作者文档必须在 dsh-mobile-plugin/docs/ 下');
-  assert.ok(fs.existsSync(SAMPLE_DIR), '样例目录必须在 dsh-mobile-plugin/docs/ 下');
+  assert.ok(fs.existsSync(DOC), '作者文档必须在 dsh-mobile-plugin-smj/docs/ 下');
+  assert.ok(fs.existsSync(SAMPLE_DIR), '样例目录必须在 dsh-mobile-plugin-smj/docs/ 下');
   // 仓库根那份是**老位置**：留一份拷贝就会出现「改了一处、发的还是另一处」，
   // 而作者读到的是错的。宁可这里红，让人决定往哪儿搬。
   assert.equal(fs.existsSync(path.join(REPO_DIR, 'docs', 'extension-authoring.md')), false,

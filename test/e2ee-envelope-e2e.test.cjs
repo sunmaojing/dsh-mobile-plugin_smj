@@ -18,7 +18,7 @@
  *  7. `401/403/503` 的响应不加密；
  *  8. 重放表超过软上限时只淘汰过期项，窗口内最早的 nonce 重投仍判 `e2ee-replay`。
  *
- * 运行：`node dsh-mobile-plugin/test/e2ee-envelope-e2e.test.cjs`
+ * 运行：`node dsh-mobile-plugin-smj/test/e2ee-envelope-e2e.test.cjs`
  */
 
 const test = require('node:test');

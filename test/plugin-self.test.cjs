@@ -74,7 +74,7 @@ test('有外壳：版本、来源、回退结果都投影出来', () => {
         failure: { code: 'self_check_failed', message: '新版没通过自检' },
         // 下面这两格**必须**被丢掉：注册表原文与本机装法命令行。
         check: { latestVersion: '1.2.4', raw: 'RAW REGISTRY BODY' },
-        command: 'pnpm add dsh-mobile-plugin@1.2.4',
+        command: 'pnpm add dsh-mobile-plugin-smj@1.2.4',
       },
     }),
   };

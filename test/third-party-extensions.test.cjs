@@ -82,7 +82,7 @@ test('声明解析：只认字符串与 true，坏形状与越界路径都不算
 });
 
 test('slug 由「插件名.扩展目录名」拼成，且始终合规', () => {
-  assert.equal(thirdParty.ownerSlugOf('dsh-mobile-plugin'), 'dsh-mobile-plugin');
+  assert.equal(thirdParty.ownerSlugOf('dsh-mobile-plugin-smj'), 'dsh-mobile-plugin-smj');
   assert.equal(thirdParty.ownerSlugOf('@scope/name'), 'scope.name');
   assert.equal(thirdParty.ownerSlugOf('@scope/a/b'), 'scope.a.b');
   assert.equal(thirdParty.ownerSlugOf('奇怪的名字'), '_____', '非 ASCII 逐个削成下划线，不是整段丢掉');

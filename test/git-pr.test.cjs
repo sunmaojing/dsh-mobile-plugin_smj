@@ -139,7 +139,7 @@ test('pullsOf：只打固定基址 + 当前分支的 head 过滤，字段对齐 
   assert.equal(search.get('head'), 'acme:main');
   assert.equal(search.get('state'), 'open');
   assert.equal(call.method, 'GET');
-  assert.equal(call.headers['user-agent'], 'dsh-mobile-plugin');
+  assert.equal(call.headers['user-agent'], 'dsh-mobile-plugin-smj');
   assert.deepEqual(result.prs[0], {
     number: 12,
     title: 'Add widget',

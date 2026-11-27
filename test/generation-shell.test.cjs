@@ -8,7 +8,7 @@
  * `lib/index.js`（导出 `name` / `inject` / `apply`，内部 import `lib/shell/{runtime,updater,manager}.js`）
  * 从这两个来源装载完整包目录；profile 里的 npm 包是一条 symlink：
  *
- *   <PROFILE_NODE_MODULES>/dsh-mobile-plugin  --symlink-->  <store>/<id>/dsh-mobile-plugin
+ *   <PROFILE_NODE_MODULES>/dsh-mobile-plugin-smj  --symlink-->  <store>/<id>/dsh-mobile-plugin-smj
  *
  * 市场在 profile 里跑 pnpm：新版装进**一个新的 store 目录**，装完把那条链接指过去。
  * 「新目录 = 新 realpath = 新 URL」正是同一路径换代码骗不过 ESM 缓存所要求的，所以市场更新
@@ -35,7 +35,7 @@ const { pathToFileURL } = require('node:url');
 const test = require('node:test');
 
 const PKG_DIR = path.join(__dirname, '..');
-const PLUGIN_PKG = 'dsh-mobile-plugin';
+const PLUGIN_PKG = 'dsh-mobile-plugin-smj';
 
 // 一个临时 profile：node_modules 在其下，每一代写进它旁边的 store/（形状同 pnpm）。
 // 整个文件共用这一个 profile 根 —— manager.js 在模块加载时就把路径定死了，换不了。
@@ -90,8 +90,8 @@ function loadShellModules() {
 /**
  * 造一代：形状与真实安装一致（一代是自包含的，凭据包嵌在插件包内）
  *
- *   <store>/<id>/dsh-mobile-plugin/{package.json, lib/impl.js}
- *   <store>/<id>/dsh-mobile-plugin/dsh-mobile-credentials/lib/credentials.js
+ *   <store>/<id>/dsh-mobile-plugin-smj/{package.json, lib/impl.js}
+ *   <store>/<id>/dsh-mobile-plugin-smj/dsh-mobile-credentials/lib/credentials.js
  *
  * 凭据包必须真的在代内：实现里写死了 `../dsh-mobile-credentials/lib/credentials.js`，
  * 少了它，装上去的代一加载就 MODULE_NOT_FOUND。
@@ -134,14 +134,14 @@ function writeLeaf(dir, value) {
 }
 
 /**
- * 「市场装完了」：把 `<PROFILE_NODE_MODULES>/dsh-mobile-plugin` 指向这一代。
+ * 「市场装完了」：把 `<PROFILE_NODE_MODULES>/dsh-mobile-plugin-smj` 指向这一代。
  *
  * 真实的 pnpm 也是这么干的：新版进新的 store 目录，链接重指过去，于是这一代的 realpath
  * 是新的（因而绕开所有按路径索引的缓存）。换版本永远走这里，不做原地改写。
  */
 function install(dir) {
   fs.rmSync(PLUGIN_LINK, { recursive: true, force: true });
-  // 链接指向**包目录**（`<store>/<id>/dsh-mobile-plugin`），不是它上面那层 store 条目。
+  // 链接指向**包目录**（`<store>/<id>/dsh-mobile-plugin-smj`），不是它上面那层 store 条目。
   fs.symlinkSync(pkgDirOf(dir), PLUGIN_LINK, 'dir');
 }
 
@@ -215,7 +215,7 @@ async function routeReply(server, routePath) {
 
 /** 一个正常的代：声明 inject、注册一条路由、回一个标记（标记用来证明跑的是哪一代的代码）。 */
 const goodGeneration = mark => `
-export const name = 'dsh-mobile-plugin'
+export const name = 'dsh-mobile-plugin-smj'
 export const inject = ['webServer', 'sessions']
 export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/api/relay/gen', handler: async (req, res) => { res.end('${mark}') } }), 'gen route')
@@ -230,7 +230,7 @@ export function apply(ctx) {
  */
 const FIXTURE_GENERATION = mark => `
 import { mark as fixtureMark } from '${FIXTURE_PKG}'
-export const name = 'dsh-mobile-plugin'
+export const name = 'dsh-mobile-plugin-smj'
 export const inject = ['webServer', 'sessions']
 export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/api/relay/fixture', handler: async (req, res) => { res.end('${mark}:' + fixtureMark) } }), 'fixture route')
@@ -238,7 +238,7 @@ export function apply(ctx) {
 `;
 
 const BROKEN = `
-export const name = 'dsh-mobile-plugin'
+export const name = 'dsh-mobile-plugin-smj'
 export const inject = ['webServer', 'sessions']
 export function apply() {
   throw new Error('这一代故意炸了')
@@ -252,7 +252,7 @@ export function apply() {
  * fiber 上生效的 inject 集合（声明真被转交了）。
  */
 const API_PROXY_GEN = `
-export const name = 'dsh-mobile-plugin'
+export const name = 'dsh-mobile-plugin-smj'
 export const inject = ['webServer', 'apiProxy', 'sessions']
 export function apply(ctx) {
   globalThis.__seenApiProxy = ctx.apiProxy.who
@@ -263,7 +263,7 @@ export function apply(ctx) {
 
 /** 完全不声明 inject 的一代：外壳必须退回自己的默认集合。 */
 const NO_INJECT = `
-export const name = 'dsh-mobile-plugin'
+export const name = 'dsh-mobile-plugin-smj'
 export function apply(ctx) {
   globalThis.__seenDefaultInject = Object.keys(ctx.fiber.inject).sort()
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/api/relay/noinject', handler: async (req, res) => { res.end('ok') } }), 'noinject route')
@@ -438,7 +438,7 @@ test('换代：新代模块 import 就失败时，旧代毫发无损（预加载
   // 版本更高，但模块在 import 阶段就炸（缺文件）：预加载在卸载旧代之前，所以旧代不能被动到。
   const BAD_IMPORT = `
 import './definitely-missing-module.js'
-export const name = 'dsh-mobile-plugin'
+export const name = 'dsh-mobile-plugin-smj'
 export const inject = ['webServer', 'sessions']
 export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/api/relay/bad', handler: async (req, res) => { res.end('bad') } }), 'bad route')
@@ -561,7 +561,7 @@ test('换代：代不声明 inject 时退回外壳默认的依赖集合', async 
  * 这一条钉的是**路径算术**，不是运行时而恰好没有的东西。
  *
  * `lib/impl.js` 里写死了 `require('../dsh-mobile-credentials/lib/credentials.js')`。
- * 一代的 impl 在 `<代>/dsh-mobile-plugin/lib/`，`../` 落在包根，凭据包正好嵌在包内 ——
+ * 一代的 impl 在 `<代>/dsh-mobile-plugin-smj/lib/`，`../` 落在包根，凭据包正好嵌在包内 ——
  * 这正是「一代必须自包含」的意思：回滚旧代时凭据版本跟着一起回滚。代际目录（store 里
  * 那一份）必须复刻这层关系，否则新代一加载就 MODULE_NOT_FOUND，而这个错误只在
  * 「真的装了一代并加载」时才暴露。所以这里直接按同样的相对路径解析一次。
@@ -592,7 +592,7 @@ test('换代：新目录里的新代码会被读到，同一路径换掉的子�
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const leaf = require('./relay/leaf.js')
-export const name = 'dsh-mobile-plugin'
+export const name = 'dsh-mobile-plugin-smj'
 export function apply() {
   return leaf.value
 }
@@ -642,7 +642,7 @@ test('开发机：同一目录里改了文件，reread 能就地换上新代码�
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const leaf = require('./relay/leaf.js')
-export const name = 'dsh-mobile-plugin'
+export const name = 'dsh-mobile-plugin-smj'
 export const inject = ['webServer', 'sessions']
 export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/api/relay/leaf', handler: async (req, res) => { res.end(leaf.value) } }), 'leaf route')
@@ -859,7 +859,7 @@ test('传输归外壳：隧道助手服务存在、可惰性注入来源', async
 test('蓝绿：新代不再注册的旧路由，提交后被摘掉（不留残影）', async t => {
   await resetProfile();
   const TWO = mark => `
-export const name = 'dsh-mobile-plugin'
+export const name = 'dsh-mobile-plugin-smj'
 export const inject = ['webServer', 'sessions']
 export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/api/relay/gen', handler: async (req, res) => { res.end('${mark}') } }), 'gen')
@@ -891,7 +891,7 @@ test('蓝绿：新代装载期间（提交前）旧代仍在服务，没有空�
 
   // B 在自己的 apply 里（已被装载、但还没提交 live）去调一次接口：此刻必须仍打到旧代。
   const B_PROBE = `
-export const name = 'dsh-mobile-plugin'
+export const name = 'dsh-mobile-plugin-smj'
 export const inject = ['webServer', 'sessions']
 export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/api/relay/gen', handler: async (req, res) => { res.end('b-0.9.22') } }), 'gen')

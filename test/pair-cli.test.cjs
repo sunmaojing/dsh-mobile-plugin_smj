@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * 守卫：`dsh-mobile-plugin-pair`（终端里打配对二维码）。
+ * 守卫：`dsh-mobile-plugin-smj-pair`（终端里打配对二维码）。
  *
  * 它存在的理由是「服务器部署没有本机屏幕」：二维码那条路由只在可信本机界面或两小时窗口
  * 里给码，而一台只有 SSH 的机器上这两样都够不到。能在那台机器的终端里敲命令的人本来就有
@@ -121,7 +121,7 @@ test('二维码不带重复的那份局域网候选（App 不读，白占码点�
 
 test('命令随包发布：bin 注册了它，files 也带得上', () => {
   const pkg = JSON.parse(fs.readFileSync(PACKAGE_JSON, 'utf8'));
-  assert.equal(pkg.bin['dsh-mobile-plugin-pair'], 'lib/cli/pair.cjs');
+  assert.equal(pkg.bin['dsh-mobile-plugin-smj-pair'], 'lib/cli/pair.cjs');
   assert.ok(fs.existsSync(CLI));
   // `files` 里带着 lib/**/*.cjs，这条断言是「以后有人收窄 files 时会被绊住」的那一颗。
   assert.ok(pkg.files.includes('lib/**/*.cjs'), `files 里没有 lib/**/*.cjs：${pkg.files.join(', ')}`);

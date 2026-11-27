@@ -20,9 +20,9 @@ import { InfoMark } from './InfoMark.tsx'
 const FEEDBACK_URL = 'https://app.wnluo.com/api/sdk/feedback'
 const PRODUCT_SLUG = 'dsh-mobile'
 const SOURCE = 'plugin'
-const COMPONENT_ID = 'dsh-mobile-plugin'
+const COMPONENT_ID = 'dsh-mobile-plugin-smj'
 const ATTACHMENT_NAME = 'diagnosis.txt'
-const DEVICE_ID_KEY = 'dsh-mobile-plugin.feedback.deviceId'
+const DEVICE_ID_KEY = 'dsh-mobile-plugin-smj.feedback.deviceId'
 const SUBMIT_TIMEOUT_MS = 30_000
 const submissionIds = new Map<string, string>()
 

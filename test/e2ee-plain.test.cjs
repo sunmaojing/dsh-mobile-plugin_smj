@@ -13,7 +13,7 @@
  *  4. **认不出的 `z` 要报错**，不能猜（猜错的表现是「解出一段乱码再 JSON.parse 失败」，
  *     错误码会指向业务而不是信封）。
  *
- * 跑法：`node dsh-mobile-plugin/test/e2ee-plain.test.cjs`。
+ * 跑法：`node dsh-mobile-plugin-smj/test/e2ee-plain.test.cjs`。
  */
 
 const test = require('node:test');

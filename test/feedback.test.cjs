@@ -123,7 +123,7 @@ test('表单：设备身份逐格对齐，新字段与 text/plain 诊断附件�
   const form = buildFeedbackForm(deviceRow(), '插件连不上', 'tk-9', {
     localDeviceId: 'inst-1',
     submissionId: 'sub-1',
-    diagnosis: 'dsh-mobile-plugin feedback\nself_check=ok',
+    diagnosis: 'dsh-mobile-plugin-smj feedback\nself_check=ok',
   });
   assert.equal(form.get('package_id'), 'com.dsh.mobile');
   assert.equal(form.get('platform'), 'android');
@@ -337,7 +337,7 @@ test('submitFeedback：平台报错时把文案带出来；429 单独说太频�
 
 test('submitFeedback：自检 / 探针文案不进反馈队列，真实问题照常提交', async () => {
   for (const content of [
-    'dsh-mobile-plugin 连接诊断探针（自动化测试用，勿人工处理）',
+    'dsh-mobile-plugin-smj 连接诊断探针（自动化测试用，勿人工处理）',
     'probe from desktop, ignore',
   ]) {
     await assert.rejects(() => submitFeedback(depsFor([]), content), /自检 \/ 探针内容/);

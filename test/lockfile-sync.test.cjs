@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * 守卫：dsh-mobile-plugin 的依赖锁。
+ * 守卫：dsh-mobile-plugin-smj 的依赖锁。
  *
  * 起因是一次「以为锁住了、其实没锁」的状态：`pnpm-lock.yaml` 在库里，但三处文档
- * （README.md、dsh-mobile-plugin/README.md、README 的 rsync 部署段）教的都是
+ * （README.md、dsh-mobile-plugin-smj/README.md、README 的 rsync 部署段）教的都是
  * `npm install --legacy-peer-deps`。npm 不读 pnpm-lock，仓库里又没有 package-lock.json，
  * 于是每次干净安装解析出的依赖树都可能不同——锁文件在那儿躺着，从没被用过。
  *
@@ -25,11 +25,11 @@ const path = require('node:path');
 
 const PLUGIN = path.join(__dirname, '..');
 const ROOT = path.join(PLUGIN, '..');
-// 两种检出：整仓（插件在 dsh-mobile-plugin/ 子目录里）与单独 clone 出来的公开发布仓库。
+// 两种检出：整仓（插件在 dsh-mobile-plugin-smj/ 子目录里）与单独 clone 出来的公开发布仓库。
 // 后者没有主仓的 README / ci.yml，那几份文档不在场时不比对，而不是把断言整组跳过。
 //
-// 判据是「父目录里有主仓的 app/」，不是「父目录里有个 dsh-mobile-plugin/」——GitHub Actions
-// 检出的路径是 `<工作区>/dsh-mobile-plugin/dsh-mobile-plugin`，仓库名出现两次，按后者判会把
+// 判据是「父目录里有主仓的 app/」，不是「父目录里有个 dsh-mobile-plugin-smj/」——GitHub Actions
+// 检出的路径是 `<工作区>/dsh-mobile-plugin-smj/dsh-mobile-plugin-smj`，仓库名出现两次，按后者判会把
 // 单独检出误认成整仓，然后去读一个不存在的 README 崩掉。
 const MONOREPO = fs.existsSync(path.join(ROOT, 'app', 'package.json'));
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
@@ -63,7 +63,7 @@ test('文档与 CI 教 pnpm，不再教 --legacy-peer-deps', () => {
   const docs = [['README.md', read(PLUGIN, 'README.md')]];
   if (MONOREPO) {
     docs.push(
-      ['dsh-mobile-plugin/README.md', read(PLUGIN, 'README.md')],
+      ['dsh-mobile-plugin-smj/README.md', read(PLUGIN, 'README.md')],
       ['.github/workflows/ci.yml', read(ROOT, '.github', 'workflows', 'ci.yml')],
       // 根 package.json 的 comment 块也在教人怎么装插件，一样要跟着改。
       ['package.json', read(ROOT, 'package.json')],

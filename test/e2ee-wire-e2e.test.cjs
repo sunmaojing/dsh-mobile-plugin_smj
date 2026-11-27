@@ -13,7 +13,7 @@
  * 封一条响应 / 一帧流 / 一块文件，喂给 App 侧的 `openResponse` / `openStreamFrame` /
  * `openFileChunk`，断言能解开且内容一致。
  *
- * 跑法：`node dsh-mobile-plugin/test/e2ee-wire-e2e.test.cjs`。宿主那侧是 CJS 直接 require，
+ * 跑法：`node dsh-mobile-plugin-smj/test/e2ee-wire-e2e.test.cjs`。宿主那侧是 CJS 直接 require，
  * App 那侧用 `app/scripts/load-ts.js` 加载（需要 stub 掉 react-native 与原生随机口）。
  */
 

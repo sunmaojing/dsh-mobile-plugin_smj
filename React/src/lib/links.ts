@@ -29,7 +29,7 @@ export const RELAY_REPO_URL = 'https://github.com/WNLUO/dsh-mobile-server'
  * 与上面那条不是同一个仓库：那条是「中转本体 + 部署说明」，这条是插件与 App 的源码仓库。
  * 求 star 求的是这条 —— 仓库页一打开，右上角那颗 Star 就在原地。
  */
-export const PLUGIN_REPO_URL = 'https://github.com/WNLUO/dsh-mobile-plugin'
+export const PLUGIN_REPO_URL = 'https://github.com/sunmaojing/dsh-mobile-plugin_smj'
 
 /**
  * 苹果测试版的 TestFlight 邀请链接。
@@ -76,7 +76,7 @@ export const DOWNLOAD_CHANNELS: { platform: DownloadPlatform; channels: Download
       {
         name: 'GitHub',
         hintKey: 'panel.links.overseasRecommended',
-        url: 'https://github.com/WNLUO/dsh-mobile-plugin/releases/latest/download/ai-hub-android.apk',
+        url: 'https://github.com/sunmaojing/dsh-mobile-plugin_smj/releases/latest/download/ai-hub-android.apk',
       },
     ],
   },

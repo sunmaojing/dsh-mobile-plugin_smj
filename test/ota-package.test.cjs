@@ -38,7 +38,7 @@ function rawEntry(type, name, content) {
 function packageEntries(version, extra = []) {
   const manifest = { version, files: [{ path: 'lib/impl.js', size: Buffer.byteLength('export function apply() {}') }] }
   return [
-    { path: 'package/package.json', mode: 0o644, data: Buffer.from(JSON.stringify({ name: 'dsh-mobile-plugin', version })) },
+    { path: 'package/package.json', mode: 0o644, data: Buffer.from(JSON.stringify({ name: 'dsh-mobile-plugin-smj', version })) },
     { path: 'package/lib/impl.js', mode: 0o644, data: Buffer.from('export function apply() {}') },
     { path: `package/${MANIFEST_PATH}`, mode: 0o644, data: Buffer.from(JSON.stringify(manifest)) },
     ...extra,
@@ -50,7 +50,7 @@ test('打包器写出来的包能被真解包器读回来，清单逐项通过',
   try {
     const tgz = gzipTar(writeTar(packageEntries('1.2.3')))
     unpackTarGz(tgz, dir)
-    const pkgDir = path.join(dir, 'dsh-mobile-plugin')
+    const pkgDir = path.join(dir, 'dsh-mobile-plugin-smj')
     assert.equal(JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8')).version, '1.2.3')
     assert.equal(fs.readFileSync(path.join(pkgDir, 'lib', 'impl.js'), 'utf8'), 'export function apply() {}')
     const manifest = readManifest(pkgDir)
@@ -72,12 +72,12 @@ test('PAX 扩展头（macOS 的 tar 默认会带）里的长路径能被认出�
       rawEntry('x', 'PaxHeader/deep.js', pax),
       // PAX 条目的下一项：name 字段随便填（真 tar 会截断成 100 字节），实际路径以 PAX 为准。
       rawEntry('0', 'package/lib/deep.js', 'module.exports = 1'),
-      rawEntry('0', 'package/package.json', JSON.stringify({ name: 'dsh-mobile-plugin', version: '1.0.0' })),
+      rawEntry('0', 'package/package.json', JSON.stringify({ name: 'dsh-mobile-plugin-smj', version: '1.0.0' })),
       rawEntry('0', 'package/lib/impl.js', 'export function apply() {}'),
       Buffer.alloc(1024),
     ]))
     unpackTarGz(tgz, dir)
-    const unpacked = path.join(dir, 'dsh-mobile-plugin', ...longPath.split('/').slice(1))
+    const unpacked = path.join(dir, 'dsh-mobile-plugin-smj', ...longPath.split('/').slice(1))
     assert.equal(fs.readFileSync(unpacked, 'utf8'), 'module.exports = 1', 'PAX 里的长路径必须落到正确位置')
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
@@ -91,12 +91,12 @@ test('GNU 长文件名（L 条目）同样认得', () => {
     const tgz = gzipTar(Buffer.concat([
       rawEntry('L', '././@LongLink', `${longPath}\0`),
       rawEntry('0', 'package/lib/short.js', 'module.exports = 2'),
-      rawEntry('0', 'package/package.json', JSON.stringify({ name: 'dsh-mobile-plugin', version: '1.0.0' })),
+      rawEntry('0', 'package/package.json', JSON.stringify({ name: 'dsh-mobile-plugin-smj', version: '1.0.0' })),
       rawEntry('0', 'package/lib/impl.js', 'export function apply() {}'),
       Buffer.alloc(1024),
     ]))
     unpackTarGz(tgz, dir)
-    assert.equal(fs.readFileSync(path.join(dir, 'dsh-mobile-plugin', longPath.slice('package/'.length)), 'utf8'), 'module.exports = 2')
+    assert.equal(fs.readFileSync(path.join(dir, 'dsh-mobile-plugin-smj', longPath.slice('package/'.length)), 'utf8'), 'module.exports = 2')
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }
@@ -110,7 +110,7 @@ test('截断的包要明确报「被截断」，不能装出一份残缺代', ()
 
 test('带软链接的包拒绝安装并说清原因（不静默跳过）', () => {
   const tgz = gzipTar(Buffer.concat([
-    rawEntry('0', 'package/package.json', JSON.stringify({ name: 'dsh-mobile-plugin', version: '1.0.0' })),
+    rawEntry('0', 'package/package.json', JSON.stringify({ name: 'dsh-mobile-plugin-smj', version: '1.0.0' })),
     rawEntry('2', 'package/lib/link.js', '../outside.js'),
     Buffer.alloc(1024),
   ]))
@@ -131,12 +131,12 @@ test('清单里少一个文件：在激活之前失败，并把文件名写进�
     // 包里有 manifest 声明的两个文件，但实际只写入了一个。
     const manifest = { version: '1.0.0', files: [{ path: 'lib/impl.js', size: 26 }, { path: 'lib/mobile/gone.js', size: 10 }] }
     const tgz = gzipTar(writeTar([
-      { path: 'package/package.json', data: Buffer.from(JSON.stringify({ name: 'dsh-mobile-plugin', version: '1.0.0' })) },
+      { path: 'package/package.json', data: Buffer.from(JSON.stringify({ name: 'dsh-mobile-plugin-smj', version: '1.0.0' })) },
       { path: 'package/lib/impl.js', data: Buffer.from('export function apply() {}') },
       { path: `package/${MANIFEST_PATH}`, data: Buffer.from(JSON.stringify(manifest)) },
     ]))
     unpackTarGz(tgz, dir)
-    const pkgDir = path.join(dir, 'dsh-mobile-plugin')
+    const pkgDir = path.join(dir, 'dsh-mobile-plugin-smj')
     assert.throws(() => verifyManifest(pkgDir, readManifest(pkgDir)), /lib\/mobile\/gone\.js/)
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
@@ -147,11 +147,11 @@ test('没有清单的老包：readManifest 返回 null（退回旧判据，不�
   const dir = tempDir()
   try {
     unpackTarGz(gzipTar(writeTar([
-      { path: 'package/package.json', data: Buffer.from(JSON.stringify({ name: 'dsh-mobile-plugin', version: '1.0.0' })) },
+      { path: 'package/package.json', data: Buffer.from(JSON.stringify({ name: 'dsh-mobile-plugin-smj', version: '1.0.0' })) },
       { path: 'package/lib/impl.js', data: Buffer.from('export function apply() {}') },
     ])), dir)
-    assert.equal(readManifest(path.join(dir, 'dsh-mobile-plugin')), null)
-    assert.equal(verifyManifest(path.join(dir, 'dsh-mobile-plugin'), null), 0)
+    assert.equal(readManifest(path.join(dir, 'dsh-mobile-plugin-smj')), null)
+    assert.equal(verifyManifest(path.join(dir, 'dsh-mobile-plugin-smj'), null), 0)
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }
@@ -161,8 +161,8 @@ test('movePath 跨盘（rename 抛 EXDEV）时退回复制+删源，Windows 上�
   const root = tempDir()
   const src = path.join(root, 'src')
   const dst = path.join(root, 'dst')
-  fs.mkdirSync(path.join(src, 'dsh-mobile-plugin', 'lib'), { recursive: true })
-  fs.writeFileSync(path.join(src, 'dsh-mobile-plugin', 'lib', 'impl.js'), 'x')
+  fs.mkdirSync(path.join(src, 'dsh-mobile-plugin-smj', 'lib'), { recursive: true })
+  fs.writeFileSync(path.join(src, 'dsh-mobile-plugin-smj', 'lib', 'impl.js'), 'x')
   const realRename = fs.renameSync
   fs.renameSync = () => {
     const error = new Error('cross-device link not permitted')
@@ -174,7 +174,7 @@ test('movePath 跨盘（rename 抛 EXDEV）时退回复制+删源，Windows 上�
   } finally {
     fs.renameSync = realRename
   }
-  assert.equal(fs.readFileSync(path.join(dst, 'dsh-mobile-plugin', 'lib', 'impl.js'), 'utf8'), 'x')
+  assert.equal(fs.readFileSync(path.join(dst, 'dsh-mobile-plugin-smj', 'lib', 'impl.js'), 'utf8'), 'x')
   assert.equal(fs.existsSync(src), false, '复制成功后源目录必须清掉，否则每装一次多一份')
   fs.rmSync(root, { recursive: true, force: true })
 })
@@ -184,11 +184,11 @@ test('可执行位在 POSIX 上要保留（脚本类文件）', () => {
   const dir = tempDir()
   try {
     unpackTarGz(gzipTar(writeTar([
-      { path: 'package/package.json', data: Buffer.from(JSON.stringify({ name: 'dsh-mobile-plugin', version: '1.0.0' })) },
+      { path: 'package/package.json', data: Buffer.from(JSON.stringify({ name: 'dsh-mobile-plugin-smj', version: '1.0.0' })) },
       { path: 'package/lib/impl.js', data: Buffer.from('x') },
       { path: 'package/scripts/run.sh', mode: 0o755, data: Buffer.from('#!/bin/sh\n') },
     ])), dir)
-    const mode = fs.statSync(path.join(dir, 'dsh-mobile-plugin', 'scripts', 'run.sh')).mode & 0o777
+    const mode = fs.statSync(path.join(dir, 'dsh-mobile-plugin-smj', 'scripts', 'run.sh')).mode & 0o777
     assert.equal(mode & 0o100, 0o100, '可执行位丢了，打包出来的工具就会变成不可执行')
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })

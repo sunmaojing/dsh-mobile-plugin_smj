@@ -41,7 +41,7 @@ function makeInbox() {
   process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-home-'));
   setAutoClear(false);
   // clearInboxOnce 每进程只跑一次，跨用例要清掉那个标记。
-  globalThis[Symbol.for('dsh-mobile-plugin.inbox-cleared-once')] = undefined;
+  globalThis[Symbol.for('dsh-mobile-plugin-smj.inbox-cleared-once')] = undefined;
   return root;
 }
 

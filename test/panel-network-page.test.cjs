@@ -44,7 +44,7 @@ test('明文 http 的直连 / 自建中转给出 iPhone ATS 提醒', () => {
   assert.equal(panel.split("'panel.address.plainHttpWarn':").length - 1, 11, '提示文案十一门齐全');
 });
 
-test('直连地址回环检测：打回宿主自己（service=dsh-mobile-plugin 且 instanceId 一致）', () => {
+test('直连地址回环检测：打回宿主自己（service=dsh-mobile-plugin-smj 且 instanceId 一致）', () => {
   const page = read('React', 'src', 'components', 'RelayConfigDialog.tsx');
   // 2026-11-22：检测抽成通用 probeLoop（各栏共用同一套回环口径），判据不变。
   assert.match(page, /async function probeLoop/, '要有回环检测函数');

@@ -161,7 +161,7 @@ test('--only 只收包白名单里的路径：构建源码 / 测试 / 包外的�
   // 不在包白名单里的路径（这里是 React 构建源码）必须以非零退出，且把原因说出来。
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-reload-scope-'));
   const profile = path.join(home, 'profiles', 'desktop');
-  const target = path.join(profile, 'node_modules', 'dsh-mobile-plugin');
+  const target = path.join(profile, 'node_modules', 'dsh-mobile-plugin-smj');
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.cpSync(PLUGIN_ROOT, target, {
     recursive: true,
@@ -169,7 +169,7 @@ test('--only 只收包白名单里的路径：构建源码 / 测试 / 包外的�
   });
   fs.writeFileSync(
     path.join(profile, 'package.json'),
-    `${JSON.stringify({ name: 'dsh-profile-desktop', dependencies: { 'dsh-mobile-plugin': 'file:dsh-mobile-plugin-0.0.0.tgz' } }, null, 2)}\n`,
+    `${JSON.stringify({ name: 'dsh-profile-desktop', dependencies: { 'dsh-mobile-plugin-smj': 'file:dsh-mobile-plugin-smj-0.0.0.tgz' } }, null, 2)}\n`,
   );
 
   const runScript = extra => {

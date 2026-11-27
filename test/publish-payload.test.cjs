@@ -54,7 +54,7 @@ const normalize = (rel) => rel.replace(/^\.\//, '');
 test('发布元数据是「能发出去」的形态', () => {
   // `private: true` 会让 npm 直接拒绝发布；这条防的是有人为了「先别发」把它加回来之后忘了删。
   assert.equal(pkg.private, undefined, 'private 会让 npm publish 直接失败，发布包不能带它');
-  assert.equal(pkg.name, 'dsh-mobile-plugin', '包名是装载契约（客户端半边按包名解析），改名要同步改宿主');
+  assert.equal(pkg.name, 'dsh-mobile-plugin-smj', '包名是装载契约（客户端半边按包名解析），改名要同步改宿主');
   assert.equal(pkg.publishConfig?.registry, 'https://registry.npmjs.org/', '必须发到官方源：镜像只是缓存，不接收发布');
   assert.equal(pkg.publishConfig?.access, 'public', '非 scope 包也要显式 public，否则会被当成私有包');
   // 版本坐标是仓库硬约束：App 的构建号按 major*1_000_000 + minor*1_000 + patch 拼。

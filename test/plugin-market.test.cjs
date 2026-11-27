@@ -125,7 +125,7 @@ test('清单按宿主给出的行投影：显示名 / 来源 / 行数 / 官方�
         meta: { title: { en: 'Dev map', 'zh-Hans': '开发地图' }, description: '读到代码地图' },
         description: 'map',
       }),
-      bundle({ name: SELF_NAME, source: 'file:dsh-mobile-plugin.tgz', version: '0.3.2' }),
+      bundle({ name: SELF_NAME, source: 'file:dsh-mobile-plugin-smj.tgz', version: '0.3.2' }),
       bundle({ name: 'official-x', official: true, installed: false, enabled: false, source: undefined, installTarget: { spec: 'official-x@0.9.0', version: '0.9.0' }, removable: false }),
       { nonsense: true },
     ]),

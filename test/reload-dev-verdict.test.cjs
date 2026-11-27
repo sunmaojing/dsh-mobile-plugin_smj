@@ -95,8 +95,8 @@ test('整包装上去了，但 profile 的声明还指着旧的一份：不算�
     diskVersion: '0.1.97',
     runningVersion: '0.1.97',
     lastError: null,
-    declaredSpec: 'file:dsh-mobile-plugin-0.1.93.tgz',
-    expectedSpec: 'file:dsh-mobile-plugin-dev-1792710000000.tgz',
+    declaredSpec: 'file:dsh-mobile-plugin-smj-0.1.93.tgz',
+    expectedSpec: 'file:dsh-mobile-plugin-smj-dev-1792710000000.tgz',
   });
   assert.equal(verdict.ok, false);
   const text = verdict.failures.join('\n');
@@ -108,8 +108,8 @@ test('整包装上去了，但 profile 的声明还指着旧的一份：不算�
     diskVersion: '0.1.97',
     runningVersion: '0.1.97',
     lastError: null,
-    declaredSpec: 'file:dsh-mobile-plugin-dev-1792710000000.tgz',
-    expectedSpec: 'file:dsh-mobile-plugin-dev-1792710000000.tgz',
+    declaredSpec: 'file:dsh-mobile-plugin-smj-dev-1792710000000.tgz',
+    expectedSpec: 'file:dsh-mobile-plugin-smj-dev-1792710000000.tgz',
   });
   assert.equal(aligned.ok, true, '声明指对了就过');
 });
@@ -122,7 +122,7 @@ test('--only 那条快路不落安装声明：不拿这条判据卡它', async (
     runningVersion: '0.1.93',
     lastError: null,
     partial: true,
-    declaredSpec: 'file:dsh-mobile-plugin-0.1.93.tgz',
+    declaredSpec: 'file:dsh-mobile-plugin-smj-0.1.93.tgz',
     expectedSpec: null,
   });
   assert.equal(verdict.ok, true);

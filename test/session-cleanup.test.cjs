@@ -366,7 +366,7 @@ test('启动修剪：本次刚删掉日志的 id 这一轮不擦，留到下一�
 }));
 
 test('启动收尾：本次删掉的 id 不在同一次启动里擦归档集合', withHome(async (home) => {
-  delete globalThis[Symbol.for('dsh-mobile-plugin.archived-prune')];
+  delete globalThis[Symbol.for('dsh-mobile-plugin-smj.archived-prune')];
   const doomed = writeSession(home, 'session-doomed');
   queueArchivedClearIds(['session-doomed']);
   const unarchived = [];
@@ -388,7 +388,7 @@ test('启动收尾：本次删掉的 id 不在同一次启动里擦归档集合'
     assert.deepEqual(unarchived, [], '刚删掉的 id 这一轮不许擦归档集合');
     assert.ok(logs.some((line) => /deleted 1 session logs/.test(line)));
   } finally {
-    delete globalThis[Symbol.for('dsh-mobile-plugin.archived-prune')];
+    delete globalThis[Symbol.for('dsh-mobile-plugin-smj.archived-prune')];
   }
 }));
 

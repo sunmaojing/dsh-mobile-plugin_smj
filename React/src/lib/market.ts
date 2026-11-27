@@ -16,7 +16,7 @@ import { t } from './i18n/index.ts'
 const MARKET = '/dsh-market/api/v1'
 
 /** 本插件的 npm 包名（`package.json` 的 name，市场按它找依赖）。 */
-export const PACKAGE_NAME = 'dsh-mobile-plugin'
+export const PACKAGE_NAME = 'dsh-mobile-plugin-smj'
 
 export type MarketCapabilities = {
   /** 市场可用（探测通过）。false 时整张卡片退化成一句「去设置 → 插件 里更新」。 */

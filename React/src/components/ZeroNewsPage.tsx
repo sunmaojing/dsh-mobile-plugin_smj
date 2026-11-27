@@ -38,7 +38,7 @@ type Props = {
 /** ZeroNews 控制台地址：概览卡右上角「打开控制台」用。 */
 const CONSOLE_URL = 'https://user.zeronews.cc/'
 /** 账号快照的本地留底：数据基本不变，进来先铺旧的，别每次都空着等网络。 */
-const CACHE_KEY = 'dsh-mobile-plugin:zeronews-account'
+const CACHE_KEY = 'dsh-mobile-plugin-smj:zeronews-account'
 
 function readCache(): ZeroNewsAccount | null {
   try {

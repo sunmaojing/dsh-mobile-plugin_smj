@@ -27,7 +27,7 @@ const test = require('node:test');
 const PKG_DIR = path.join(__dirname, '..');
 const { checkForUpdate, compareVersion, latestVersion, registryBase } = require('../lib/update-registry.cjs');
 
-const PLUGIN = 'dsh-mobile-plugin';
+const PLUGIN = 'dsh-mobile-plugin-smj';
 
 /** 一个只回答 `/<name>/latest` 的假注册表。`answer` 决定它怎么答。 */
 async function startRegistry(answer) {

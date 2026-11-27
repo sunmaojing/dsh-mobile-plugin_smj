@@ -34,7 +34,7 @@ const HOST = readSource('host.js');
 const IMPL = readSource('lib/impl.js');
 const BRIDGE = readSource('lib/mobile/host-bridge.js');
 
-const BIN = 'dsh-mobile-plugin';
+const BIN = 'dsh-mobile-plugin-smj';
 
 // ---------------------------------------------------------------------------
 // 一、摘掉裸包名自挂载行
@@ -66,7 +66,7 @@ test('挂哪一份由「profile 里装没装」决定，但两处都必须是绝
   // 2026-10-11：无头宿主也能「走 npm 安装」——插件装进 profile 之后挂的是那份的
   // `lib/index.js`（带稳定外壳，面板里能自更新）；没装才退回随包发布的 `lib/impl.js`。
   // **两处都写绝对路径**：裸包名在无头宿主里解析不到，loader 是从**它自己所在的位置**解析的
-  // （实测 `Cannot find package 'dsh-mobile-plugin' imported from
+  // （实测 `Cannot find package 'dsh-mobile-plugin-smj' imported from
   // <…>/@deepseek-ai/cordis-plugin-loader/lib/index.js`），而它在宿主自己的依赖树里，
   // profile 里那份它看不见 —— 挂裸名就是整棵树加载失败。
   assert.match(HOST, /join\(installedDir, 'lib', 'index\.js'\)/, '装了 profile 就挂那份的外壳（绝对路径）');

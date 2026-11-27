@@ -310,7 +310,7 @@ test('变异证明：去掉异常日志、带回查询串或丢堆栈，真实�
   const file = path.join(root, 'lib/mobile/guarded.js');
   const source = fs.readFileSync(file, 'utf8');
   const mutations = [
-    ['异常日志', "ctx?.logger?.error?.('dsh-mobile-plugin: 移动请求异常 %s %s: %s%s', method, path,\n          String(error?.message || error), error?.stack ? `\\n${error.stack}` : '')", 'void 0'],
+    ['异常日志', "ctx?.logger?.error?.('dsh-mobile-plugin-smj: 移动请求异常 %s %s: %s%s', method, path,\n          String(error?.message || error), error?.stack ? `\\n${error.stack}` : '')", 'void 0'],
     ['查询串过滤', ".split('?')[0]", ''],
     ['异常堆栈', "error?.stack ? `\\n${error.stack}` : ''", "''"],
   ];

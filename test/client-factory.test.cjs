@@ -527,7 +527,7 @@ function createEnv(options = {}) {
     loaded = null;
     vm.runInContext(options.source || SOURCE, sandbox, { filename: 'client.js' });
     assert.ok(loaded, '工厂必须注册进 window.__ModuleLoader__');
-    assert.equal(loaded.id, 'dsh-mobile-plugin');
+    assert.equal(loaded.id, 'dsh-mobile-plugin-smj');
     required.length = 0;
     registrations.length = 0;
     return loaded.factory((name) => {
@@ -910,7 +910,7 @@ test('样式只注入一次：同一页面里重复物化不会堆出第二份 <
   const env = createEnv();
   env.run();
   assert.equal(env.styles.length, 1);
-  assert.equal(env.styles[0].dataset.pluginCss, 'dsh-mobile-plugin/footer-icon.css');
+  assert.equal(env.styles[0].dataset.pluginCss, 'dsh-mobile-plugin-smj/footer-icon.css');
   assert.match(env.styles[0].textContent, /\.dshm_footAction\{/);
   env.run();
   env.run();
@@ -2195,7 +2195,7 @@ test('复制诊断信息：剪贴板拿到的是 ASCII 记号，贴出来就能�
   await settle();
   assert.equal(env.clipboardWrites.length, 1);
   const copied = env.clipboardWrites[0];
-  assert.match(copied, /^dsh-mobile-plugin diagnosis/);
+  assert.match(copied, /^dsh-mobile-plugin-smj diagnosis/);
   assert.match(copied, /plugin_version=0\.5\.11/);
   assert.match(copied, /host_last_error=装载 0\.5\.0 超时/);
   assert.match(copied, /http_status=404/);

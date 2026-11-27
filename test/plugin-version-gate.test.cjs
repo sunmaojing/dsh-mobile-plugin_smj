@@ -11,7 +11,7 @@
  *     老宿主一起敲，会把中转的握手和日志刷满。这一档单独走三十分钟，状态也另立成
  *     `outdated`，面板与手机才能显示「去更新插件」而不是「连接断开」。
  *
- * 跑法：`node dsh-mobile-plugin/test/plugin-version-gate.test.cjs`。
+ * 跑法：`node dsh-mobile-plugin-smj/test/plugin-version-gate.test.cjs`。
  */
 
 const test = require('node:test');

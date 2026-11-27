@@ -92,7 +92,7 @@ test('面板读不到：三种现场分开报，别把「没重启」说成「�
   // ② 目录在、产物不在、且没有 React 源码树 = 装进来的老包（0.1.47 及更早没有这一页）。
   const installed = path.join(tmp, 'installed');
   fs.mkdirSync(installed, { recursive: true });
-  fs.writeFileSync(path.join(installed, 'package.json'), JSON.stringify({ name: 'dsh-mobile-plugin', version: '0.1.42' }));
+  fs.writeFileSync(path.join(installed, 'package.json'), JSON.stringify({ name: 'dsh-mobile-plugin-smj', version: '0.1.42' }));
   const installedPanel = path.join(installed, 'lib', 'panel', 'index.html');
   const missing = panelDiagnosis({ packageDir: installed, panelFile: installedPanel });
   assert.equal(missing.reason, 'artifact-missing');

@@ -210,7 +210,7 @@ test('入口是稳定外壳：实现住在代里，换代不重启 DSH', () => {
     assert.ok(fs.existsSync(path.join(LIB, file)), `lib/${file} 是自更新链路的一部分，不能缺`);
   }
   const shell = read(path.join(LIB, 'index.js'));
-  assert.match(shell, /export const name = 'dsh-mobile-plugin'/, '外壳必须自报包名');
+  assert.match(shell, /export const name = 'dsh-mobile-plugin-smj'/, '外壳必须自报包名');
   assert.match(shell, /export const inject/, '外壳必须声明 inject，否则拿不到 webServer');
   assert.match(shell, /export function apply/, '外壳必须导出 apply');
   assert.match(shell, /createRuntime\(/, '外壳必须用 shell/runtime.js 装载代');

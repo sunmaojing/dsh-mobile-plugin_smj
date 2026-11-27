@@ -11,7 +11,7 @@
  * 口径对齐桌面 `dsh-client-ui-deliverables` 的 `selectProducedFiles(owner)`：按整轮取。
  * 所以同一轮里**先发的消息**也要能看到这一轮后几步才写出来的文件。
  *
- * 跑法：node --test dsh-mobile-plugin/test/turn-produced-files.test.cjs
+ * 跑法：node --test dsh-mobile-plugin-smj/test/turn-produced-files.test.cjs
  */
 
 const test = require('node:test');

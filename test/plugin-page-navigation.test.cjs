@@ -70,17 +70,17 @@ test('移动入口直接进入电脑插件目录，只列非官方实际页面',
   const buttons = nodes(env.render(), 'button');
   assert.deepEqual(buttons.map((node) => node.children.join('')).sort(), ['Account', 'Canvas', 'Example', 'Free model']);
   buttons.find((node) => node.children.includes('Free model')).props.onClick();
-  assert.equal(env.window.location.hash, '#dsh-mobile-plugin=settings%3Afree-model');
+  assert.equal(env.window.location.hash, '#dsh-mobile-plugin-smj=settings%3Afree-model');
 });
 test('设置页、独立面板、整包与行配置都进入各自真实页面', () => {
   const env = harness();
-  env.route('#dsh-mobile-plugin=settings%3Afree-model');
+  env.route('#dsh-mobile-plugin-smj=settings%3Afree-model');
   assert.deepEqual(env.opened.at(-1), ['settings', 'free-model']);
-  env.route('#dsh-mobile-plugin=panel%3Acanvas');
+  env.route('#dsh-mobile-plugin-smj=panel%3Acanvas');
   assert.equal(env.selected.at(-1), 'canvas');
-  env.route('#dsh-mobile-plugin=bundle%3Aexample-bundle');
+  env.route('#dsh-mobile-plugin-smj=bundle%3Aexample-bundle');
   assert.deepEqual(env.opened.at(-1), ['bundle', 'example-bundle']);
-  env.route('#dsh-mobile-plugin=row%3Aexample-bundle%23account');
+  env.route('#dsh-mobile-plugin-smj=row%3Aexample-bundle%23account');
   assert.equal(JSON.stringify(env.opened.at(-1)), JSON.stringify(['row', { kind: 'row', name: 'example-bundle', rowId: 'account' }]));
   env.route('#dsh-mobile-plugins');
   assert.deepEqual(env.opened.at(-1), ['close']);
@@ -90,12 +90,12 @@ test('插件卸载后不进入旧页面，返回目录并显示失效提示', ()
   const env = harness();
   env.render(); env.flush();
   env.ledger['settings.section'] = [];
-  env.route('#dsh-mobile-plugin=settings%3Afree-model');
+  env.route('#dsh-mobile-plugin-smj=settings%3Afree-model');
   assert.equal(env.selected.at(-1), 'dsh-mobile-plugins');
   assert.ok(nodes(env.render(), 'p').some((node) => node.children.includes('pluginPageMissing')));
 });
 test('变异：把所有面板导航回首页会被直达断言识别', () => {
   const env = harness(source.replace('layout.selectPanel(row.id);', 'layout.selectPanel(null);'));
-  env.route('#dsh-mobile-plugin=panel%3Acanvas');
+  env.route('#dsh-mobile-plugin-smj=panel%3Acanvas');
   assert.notEqual(env.selected.at(-1), 'canvas');
 });

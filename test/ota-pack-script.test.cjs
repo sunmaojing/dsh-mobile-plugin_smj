@@ -31,7 +31,7 @@ test('pack-ota 产出能被客户端解包器完整还原，清单与 package.js
 
     const unpacked = path.join(dir, 'unpacked')
     unpackTarGz(tgz, unpacked)
-    const pkgDir = path.join(unpacked, 'dsh-mobile-plugin')
+    const pkgDir = path.join(unpacked, 'dsh-mobile-plugin-smj')
     const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'))
     const manifest = readManifest(pkgDir)
     assert.ok(manifest, '包里必须有清单：客户端靠它判断包完不完整')

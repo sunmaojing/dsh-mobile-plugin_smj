@@ -166,7 +166,7 @@ export function RelayConfigDialog({
   const [tcpHint, setTcpHint] = useState('')
   /** 自建中转的检测结果：用宿主已有的 /api/relay/probe-relays 确认「是不是我们的中转」并取版本、延迟。 */
   const [selfProbe, setSelfProbe] = useState<{ state: 'idle' | 'checking' | 'ok' | 'not-relay' | 'fail'; ms?: number; version?: string }>({ state: 'idle' })
-  /** 直连地址的回环检测：打回 service=dsh-mobile-plugin 且 instanceId 与本机一致才算「绕回本机」。 */
+  /** 直连地址的回环检测：打回 service=dsh-mobile-plugin-smj 且 instanceId 与本机一致才算「绕回本机」。 */
   const [directProbe, setDirectProbe] = useState<ProbeState>({ state: 'idle' })
   /** TCP 直连 / 局域网 / IPv4 / IPv6 / FRP 各自的回环检测结果（同一套判据）。 */
   const [tcpProbe, setTcpProbe] = useState<ProbeState>({ state: 'idle' })
@@ -299,7 +299,7 @@ export function RelayConfigDialog({
     }
   }
 
-  /** 回环探测：把地址打到「本机插件」上，只有 service=dsh-mobile-plugin 且 instanceId 一致才算通。 */
+  /** 回环探测：把地址打到「本机插件」上，只有 service=dsh-mobile-plugin-smj 且 instanceId 一致才算通。 */
   async function probeLoop(target: string, setter: (next: ProbeState) => void) {
     const url = trimUrl(target)
     if (!url) { setter({ state: 'fail' }); return }

@@ -986,7 +986,7 @@ export function errorText(error: unknown): string {
 }
 
 /** 宿主代测一组地址（`POST /api/relay/probe-relays`）：中转回 service=dsh-mobile-relay + version，
- *  直连地址打回宿主自己时回 service=dsh-mobile-plugin + instanceId，用于回环检测。 */
+ *  直连地址打回宿主自己时回 service=dsh-mobile-plugin-smj + instanceId，用于回环检测。 */
 export type ProbeRelayResult = {
   url: string
   ms: number | null
