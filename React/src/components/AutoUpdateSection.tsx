@@ -36,23 +36,6 @@ import {
 } from '../lib/relayUpdate.ts'
 import { QuestionMark } from './QuestionMark.tsx'
 
-/** 把更新接口返回的「版本」显示成人话：
- *  - 正常版本号（semver）原样带 v 前缀：v0.5.129
- *  - shell 指纹（40 位 hex）截成 12 位：v047ee71c5034…
- *  - 其他原样返回。
- */
-function displayVersion(raw: string | null | undefined): string {
-  if (!raw) return ''
-  const trimmed = raw.trim()
-  if (!trimmed) return ''
-  // 40+ 位 hex = git commit hash / shell fingerprint
-  if (/^[0-9a-f]{20,}$/i.test(trimmed)) {
-    return `v${trimmed.slice(0, 12)}…`
-  }
-  // 正常版本号：semver 或短 hash（<=12 位）
-  return `v${trimmed}`
-}
-
 export function AutoUpdateSection() {
   /** 宿主报的现值；null = 还没读到（老宿主没有这两条路由就一直是 null）。 */
   const [host, setHost] = useState<UpdateStatusView | null>(null)
@@ -97,7 +80,6 @@ export function AutoUpdateSection() {
 
   const enabled = host.autoUpdate === true
   const minutes = Math.round((host.autoIntervalMs ?? DEFAULT_AUTO_INTERVAL_MS) / 60000)
-  const versionLabel = displayVersion(host.version)
 
   return (
     <div className="mt-1 border-t border-border-muted pt-3">
@@ -115,11 +97,6 @@ export function AutoUpdateSection() {
           </button>
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          {versionLabel ? (
-            <span className="rounded-md bg-background-muted px-2 py-0.5 text-xs font-mono text-foreground-muted">
-              {versionLabel}
-            </span>
-          ) : null}
           {saving ? <Spinner /> : null}
           <Switch
             size="md"
