@@ -37,7 +37,7 @@ import {
 import { QuestionMark } from './QuestionMark.tsx'
 
 /** 把更新接口返回的「版本」显示成人话：
- *  - 正常版本号（semver）原样带 v 前缀：v0.5.127
+ *  - 正常版本号（semver）原样带 v 前缀：v0.5.129
  *  - shell 指纹（40 位 hex）截成 12 位：v047ee71c5034…
  *  - 其他原样返回。
  */
