@@ -19,7 +19,7 @@ import { Button } from '@appica/ui-react/button'
 import { Field, FieldLabel } from '@appica/ui-react/field'
 import { Input } from '@appica/ui-react/input'
 import { Switch } from '@appica/ui-react/switch'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { cloudflareStart, cloudflareStop, errorText, type CloudflareStatus, type ConfigPatch, type StatusView } from '../lib/api.ts'
 import { t } from '../lib/i18n/index.ts'
@@ -129,14 +129,20 @@ export function CloudflarePanel({ status, onChanged, saveConfig }: Props) {
   const [namedToken, setNamedToken] = useState(cf?.tunnelToken ?? '')
   const [namedHost, setNamedHost] = useState(cf?.hostname ?? '')
 
-  // 宿主状态变化时同步一次草稿（status 引用每轮都换，拿它当依赖即可）；
-  // 但保存中不盖，免得把用户刚敲的字冲掉。
+  // 宿主回显的指纹：只有它真的**变了**才回填草稿。
+  // status 每 3 秒换一次引用，若拿它当依赖无条件回填，用户刚在下拉里选的「命名隧道」
+  // 会被下一轮轮询按宿主里的旧值（还是 quick）冲掉 —— 表现就是"选完几秒自己弹回去"。
+  const hostEcho = `${cf?.mode ?? 'quick'}|${cf?.tunnelToken ?? ''}|${cf?.hostname ?? ''}`
+  const appliedEcho = useRef(hostEcho)
   useEffect(() => {
+    // 保存中不盖，免得把用户刚敲的字冲掉。
     if (namedBusy) return
+    if (appliedEcho.current === hostEcho) return
+    appliedEcho.current = hostEcho
     setNamedMode(cf?.mode ?? 'quick')
     setNamedToken(cf?.tunnelToken ?? '')
     setNamedHost(cf?.hostname ?? '')
-  }, [status.cloudflare]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hostEcho]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** 保存命名隧道配置：token 与域名两格（或切回 quick）；空串 = 清掉对应字段。 */
   async function saveNamed() {
