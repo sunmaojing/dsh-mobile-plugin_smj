@@ -1,3 +1,4 @@
+// 2026-11-28：Cloudflare 固定隧道（命名隧道配置）从弹窗挪到连接卡外层，Cloudflare 兜底行下方。
 // 2026-11-26 用户要求：撤掉局域网端口那行的编辑按钮；端口只读展示，逻辑与冲突修复入口不动。
 // 复用现有状态行和按钮展示 FRP 运行、恢复与主动停用入口。
 // 2026-11-20 用户要求：去掉「设备名」「实例 ID」两行与 TCP 直连的地址。
@@ -5,15 +6,20 @@
 // 2026-11-22：Cloudflare 兜底从网络配置弹窗挪到这里，在 TCP 直连行下新起一行，右侧挂「管理」开弹窗。
 // 等待端口时带出局域网那头的真实错误，不把端口没起来说成 Cloudflare 不可用。
 /**
- * 主页右栏「连接状态」卡：只读事实。
+ * 主页右栏「连接状态」卡：只读事实 + Cloudflare 固定隧道配置。
  *
  * 这一页的所有数字都来自宿主（`/api/relay/*`），界面不改写。
+ * 2026-11-28：Cloudflare 固定隧道（命名隧道）配置栏挪到外层，在 Cloudflare 兜底行下方，
+ * 与「管理」弹窗里的命名隧道配置共用同一份实现逻辑。
  */
+import { useEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n/index.ts'
 import { Button } from '@appica/ui-react/button'
 import { Card } from '@appica/ui-react/card'
+import { Field, FieldLabel } from '@appica/ui-react/field'
+import { Input } from '@appica/ui-react/input'
 
-import type { AddressBook, CloudflareStatus, P2PStatus, StatusView, TailcatStatus } from '../lib/api.ts'
+import type { AddressBook, CloudflareStatus, ConfigPatch, P2PStatus, StatusView, TailcatStatus } from '../lib/api.ts'
 import { sidecarText, timeText, tunnelText, tunnelTone, type Tone } from '../lib/format.ts'
 import { InfoList, InfoRow, ToneValue } from './InfoRow.tsx'
 import { IssueMark, type Issue } from './IssueMark.tsx'
@@ -38,6 +44,8 @@ type Props = {
   onManageCloudflare: () => void
   /** 上次重启 sidecar 的失败原因；并入「旁挂进程」那行显示，不单独铺一块告警。 */
   restartError: string | null
+  /** 保存命名隧道配置（/api/relay/config）；未传时隐藏配置栏（老宿主 / 只读场景）。 */
+  saveConfig?: (patch: ConfigPatch) => Promise<void> | void
 }
 
 /** 隧道此刻的状态 → 一行字的键。老宿主没有这一格时整行不画（见下面 `status.tailcat`）。 */
@@ -119,7 +127,7 @@ function cloudflareTone(cf: CloudflareStatus | null): Tone {
  * 按钮顶下去，而左边的「配对与二维码」里本来就有同一个值 —— 两处摆同一个东西只是多一处
  * 会看错的地方。
  */
-export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, version, versionIssues, onStopFrp, onManageTailcat, onManageP2P, onManageCloudflare, restartError }: Props) {
+export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, version, versionIssues, onStopFrp, onManageTailcat, onManageP2P, onManageCloudflare, restartError, saveConfig }: Props) {
   const tunnel = status.tunnel
   const tailcat = status.tailcat ?? null
   const p2p = status.p2p ?? null
@@ -251,6 +259,9 @@ export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, 
             </Button>
           </span>
         </InfoRow>
+        {saveConfig ? (
+          <CloudflareNamedTunnelSection status={status} saveConfig={saveConfig} />
+        ) : null}
         <InfoRow
           label={t('panel.connection.sidecar')}
           labelExtra={restartError ? <IssueMark issue={{ facts: connectionFeedbackFacts(status), title: t('panel.connection.sidecar'), detail: restartError }} /> : undefined}
@@ -318,5 +329,110 @@ function AdmissionNotice({ status }: { status: StatusView }) {
         <ToneValue tone="warn" text={t('panel.connection.relayRejected')} detail={t('panel.connection.relayRejectedBody')} />
       </InfoRow>
     </InfoList>
+  )
+}
+
+/**
+ * Cloudflare 固定隧道（命名隧道）配置栏：直接铺在连接卡里，Cloudflare 兜底行下方。
+ *
+ * 与「管理」弹窗里的命名隧道配置共用同一份宿主接口（`/api/relay/config`），
+ * 但这里是内联在卡里的独立区域，用户不必打开弹窗就能看到和改。
+ * 宿主每 3 秒换一次 status，但用户正在敲的字不能被轮询盖掉，
+ * 所以只在值从宿主来时刷新一次（用指纹判断是否真的变了）。
+ */
+function CloudflareNamedTunnelSection({ status, saveConfig }: {
+  status: StatusView
+  saveConfig: (patch: ConfigPatch) => Promise<void> | void
+}) {
+  const cf = status.cloudflare ?? null
+  /** 当前宿主回显的指纹：mode|token|hostname。只有它真的变了才回填草稿。 */
+  const hostEcho = `${cf?.mode ?? 'quick'}|${cf?.tunnelToken ?? ''}|${cf?.hostname ?? ''}`
+  const [mode, setMode] = useState<'quick' | 'named'>(cf?.mode ?? 'quick')
+  const [token, setToken] = useState(cf?.tunnelToken ?? '')
+  const [host, setHost] = useState(cf?.hostname ?? '')
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
+  const appliedEcho = useRef(hostEcho)
+
+  useEffect(() => {
+    if (busy) return
+    if (appliedEcho.current === hostEcho) return
+    appliedEcho.current = hostEcho
+    setMode((cf?.mode ?? 'quick'))
+    setToken(cf?.tunnelToken ?? '')
+    setHost(cf?.hostname ?? '')
+  }, [hostEcho]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function save() {
+    if (busy) return
+    setBusy(true)
+    setNote(null)
+    try {
+      const patch: ConfigPatch = {
+        cloudflareTunnelMode: mode,
+        cloudflareTunnelToken: token.trim(),
+        cloudflareHostname: host.trim().replace(/\/+$/, ''),
+      }
+      await saveConfig(patch)
+      setNote({ ok: true, text: t('panel.cloudflare.namedSaved') })
+    } catch (err) {
+      setNote({ ok: false, text: t('panel.cloudflare.applyFailed', { message: (err as Error)?.message || String(err) }) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="border-t border-border-muted px-3 py-3">
+      <div className="flex flex-col gap-2.5">
+        <span className="text-sm font-medium text-foreground-strong">{t('panel.cloudflare.namedTunnelTitle')}</span>
+        <Field>
+          <FieldLabel htmlFor="cf-named-mode">{t('panel.cloudflare.mode')}</FieldLabel>
+          <select
+            id="cf-named-mode"
+            className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+            value={mode}
+            disabled={busy}
+            onChange={(event) => setMode(event.target.value === 'named' ? 'named' : 'quick')}
+          >
+            <option value="quick">{t('panel.cloudflare.modeQuick')}</option>
+            <option value="named">{t('panel.cloudflare.modeNamed')}</option>
+          </select>
+        </Field>
+        {mode === 'named' ? (
+          <>
+            <p className="text-xs leading-5 text-foreground-muted">{t('panel.cloudflare.namedHint')}</p>
+            <Field>
+              <FieldLabel htmlFor="cf-named-token">{t('panel.cloudflare.tunnelToken')}</FieldLabel>
+              <Input
+                inputProps={{ id: 'cf-named-token', className: 'font-mono' }}
+                value={token}
+                placeholder="eyJhIjoi..."
+                disabled={busy}
+                onChange={(event) => setToken(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="cf-named-host">{t('panel.cloudflare.hostname')}</FieldLabel>
+              <Input
+                inputProps={{ id: 'cf-named-host', className: 'font-mono' }}
+                value={host}
+                placeholder="tunnel.example.com"
+                disabled={busy}
+                onChange={(event) => setHost(event.target.value)}
+              />
+            </Field>
+          </>
+        ) : null}
+        <div className="flex items-center gap-2">
+          <Button variant="primary" size="sm" disabled={busy} onClick={() => void save()}>
+            {busy ? t('panel.cloudflare.saving') : t('panel.cloudflare.saveNamed')}
+          </Button>
+          {note ? (
+            <span className={`text-xs ${note.ok ? 'text-success' : 'text-error'}`}>{note.text}</span>
+          ) : null}
+        </div>
+      </div>
+    </div>
   )
 }

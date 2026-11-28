@@ -1,5 +1,6 @@
 // Cloudflare 隧道的管理与状态：国际线路那一页与「连接状态」卡里的管理弹窗共用这一份。
 // 等待端口时把局域网端口的真实错误带出来，免得用户以为这条隧道自己坏了。
+// 2026-11-28：命名隧道配置栏挪到 ConnectionCard 外层（Cloudflare 固定隧道），这里只留状态行与开关。
 /**
  * Cloudflare 兜底隧道的面板内容（不含窗口外壳）。
  *
@@ -9,17 +10,11 @@
  * 读数来自上层每 3 秒刷新的 `status.cloudflare`；switch 的回包只插一拍即时值，
  * 下一轮仍以宿主为准。
  *
- * 命名隧道（自定义域名）配置栏：模式切换 + 隧道 token / 自定义域名两格。token 就是 Cloudflare
- * 面板「创建隧道」时给的那串（cloudflared tunnel run --token 直接用，内嵌隧道 ID 与凭证，不必
- * 另配 config.yml）；域名与站点映射在面板 Routes 里配好即可。
- * 保存走 `saveConfig`（/api/relay/config）落盘；宿主在状态里回显 mode/tunnelToken/tunnelId/
- * hostname，这里据此回填，保存成功后刷新一次。
+ * 命名隧道（自定义域名）配置栏已挪到连接卡外层（`ConnectionCard` 的 CloudflareNamedTunnelSection），
+ * 这里只保留状态行与开关。
  */
-import { Button } from '@appica/ui-react/button'
-import { Field, FieldLabel } from '@appica/ui-react/field'
-import { Input } from '@appica/ui-react/input'
 import { Switch } from '@appica/ui-react/switch'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { cloudflareStart, cloudflareStop, errorText, type CloudflareStatus, type ConfigPatch, type StatusView } from '../lib/api.ts'
 import { t } from '../lib/i18n/index.ts'
@@ -116,55 +111,6 @@ export function CloudflarePanel({ status, onChanged, saveConfig }: Props) {
     }
   }
 
-  // ── 命名隧道配置栏（自定义域名）───────────────────────────────────────────────
-  // 只在宿主提供 saveConfig（新宿主）时显示：老宿主没有这条通道，硬填也不落盘。
-  const hasNamedUi = typeof saveConfig === 'function'
-  /** 配置栏自身的保存请求在飞。 */
-  const [namedBusy, setNamedBusy] = useState(false)
-  /** 配置栏的保存反馈（成功 / 失败一句）。 */
-  const [namedNote, setNamedNote] = useState<{ ok: boolean; text: string } | null>(null)
-  // 表单草稿：开窗时从宿主回显；status 每 3 秒换一次，但用户正在敲的字不能被轮询盖掉，
-  // 所以只在值从宿主来时刷新一次（见下方 effect）。
-  const [namedMode, setNamedMode] = useState<'quick' | 'named'>(cf?.mode ?? 'quick')
-  const [namedToken, setNamedToken] = useState(cf?.tunnelToken ?? '')
-  const [namedHost, setNamedHost] = useState(cf?.hostname ?? '')
-
-  // 宿主回显的指纹：只有它真的**变了**才回填草稿。
-  // status 每 3 秒换一次引用，若拿它当依赖无条件回填，用户刚在下拉里选的「命名隧道」
-  // 会被下一轮轮询按宿主里的旧值（还是 quick）冲掉 —— 表现就是"选完几秒自己弹回去"。
-  const hostEcho = `${cf?.mode ?? 'quick'}|${cf?.tunnelToken ?? ''}|${cf?.hostname ?? ''}`
-  const appliedEcho = useRef(hostEcho)
-  useEffect(() => {
-    // 保存中不盖，免得把用户刚敲的字冲掉。
-    if (namedBusy) return
-    if (appliedEcho.current === hostEcho) return
-    appliedEcho.current = hostEcho
-    setNamedMode(cf?.mode ?? 'quick')
-    setNamedToken(cf?.tunnelToken ?? '')
-    setNamedHost(cf?.hostname ?? '')
-  }, [hostEcho]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  /** 保存命名隧道配置：token 与域名两格（或切回 quick）；空串 = 清掉对应字段。 */
-  async function saveNamed() {
-    if (namedBusy || !saveConfig) return
-    setNamedBusy(true)
-    setNamedNote(null)
-    try {
-      const patch: ConfigPatch = {
-        cloudflareTunnelMode: namedMode,
-        cloudflareTunnelToken: namedToken.trim(),
-        cloudflareHostname: namedHost.trim().replace(/\/+$/, ''),
-      }
-      await saveConfig(patch)
-      setNamedNote({ ok: true, text: t('panel.cloudflare.namedSaved') })
-      onChanged?.()
-    } catch (err) {
-      setNamedNote({ ok: false, text: t('panel.cloudflare.applyFailed', { message: errorText(err) }) })
-    } finally {
-      setNamedBusy(false)
-    }
-  }
-
   return (
     <div className="flex flex-col gap-1">
       {error ? <p className="text-xs text-error">{error}</p> : null}
@@ -183,60 +129,6 @@ export function CloudflarePanel({ status, onChanged, saveConfig }: Props) {
           aria-label={t('panel.cloudflare.title')}
         />
       </label>
-
-      {hasNamedUi ? (
-        <div className="flex flex-col gap-3 border-t border-border-muted pt-3">
-          <span className="text-sm font-medium text-foreground-strong">{t('panel.cloudflare.mode')}</span>
-          <Field>
-            <FieldLabel htmlFor="cloudflare-mode">{t('panel.cloudflare.mode')}</FieldLabel>
-            <select
-              id="cloudflare-mode"
-              className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground"
-              value={namedMode}
-              disabled={namedBusy}
-              onChange={(event) => setNamedMode(event.target.value === 'named' ? 'named' : 'quick')}
-            >
-              <option value="quick">{t('panel.cloudflare.modeQuick')}</option>
-              <option value="named">{t('panel.cloudflare.modeNamed')}</option>
-            </select>
-          </Field>
-
-          {namedMode === 'named' ? (
-            <>
-              <p className="text-xs leading-5 text-foreground-muted">{t('panel.cloudflare.namedHint')}</p>
-              <Field>
-                <FieldLabel htmlFor="cloudflare-tunnel-token">{t('panel.cloudflare.tunnelToken')}</FieldLabel>
-                <Input
-                  inputProps={{ id: 'cloudflare-tunnel-token', className: 'font-mono' }}
-                  value={namedToken}
-                  placeholder="eyJhIjoi..."
-                  disabled={namedBusy}
-                  onChange={(event) => setNamedToken(event.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="cloudflare-hostname">{t('panel.cloudflare.hostname')}</FieldLabel>
-                <Input
-                  inputProps={{ id: 'cloudflare-hostname', className: 'font-mono' }}
-                  value={namedHost}
-                  placeholder="tunnel.example.com"
-                  disabled={namedBusy}
-                  onChange={(event) => setNamedHost(event.target.value)}
-                />
-              </Field>
-            </>
-          ) : null}
-
-          <div className="flex items-center gap-2">
-            <Button variant="primary" size="sm" disabled={namedBusy} onClick={() => void saveNamed()}>
-              {namedBusy ? t('panel.cloudflare.saving') : t('panel.cloudflare.saveNamed')}
-            </Button>
-            {namedNote ? (
-              <span className={`text-xs ${namedNote.ok ? 'text-success' : 'text-error'}`}>{namedNote.text}</span>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
     </div>
   )
 }

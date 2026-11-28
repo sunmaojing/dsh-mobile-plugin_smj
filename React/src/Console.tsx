@@ -542,6 +542,7 @@ export function Console() {
               onManageP2P={() => setP2POpen(true)}
               onManageCloudflare={() => setCloudflareOpen(true)}
               restartError={status.sidecar.restartError}
+              saveConfig={saveConfig}
             />
           </div>
           <div ref={devicesRef} className="min-h-0">
