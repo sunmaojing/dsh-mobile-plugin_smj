@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from '@appica/ui-react/dialog'
 
-import type { ConfigPatch, StatusView } from '../lib/api.ts'
+import type { StatusView } from '../lib/api.ts'
 import { t } from '../lib/i18n/index.ts'
 import { CloudflarePanel } from './CloudflarePanel.tsx'
 
@@ -20,11 +20,9 @@ type Props = {
   status: StatusView
   /** 动作之后通知外层刷新一次 `/api/relay/status`（连接卡那行也跟着变）。 */
   onChanged?: () => void
-  /** 保存命名隧道配置（/api/relay/config）。 */
-  saveConfig?: (patch: ConfigPatch) => Promise<void> | void
 }
 
-export function CloudflareDialog({ open, onOpenChange, status, onChanged, saveConfig }: Props) {
+export function CloudflareDialog({ open, onOpenChange, status, onChanged }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
@@ -33,7 +31,7 @@ export function CloudflareDialog({ open, onOpenChange, status, onChanged, saveCo
         </DialogHeader>
 
         <DialogBody className="flex flex-col gap-3">
-          <CloudflarePanel status={status} onChanged={onChanged} saveConfig={saveConfig} />
+          <CloudflarePanel status={status} onChanged={onChanged} />
         </DialogBody>
 
         <DialogFooter className="flex justify-end gap-2">

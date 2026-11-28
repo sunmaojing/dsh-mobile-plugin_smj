@@ -16,7 +16,7 @@
 import { Switch } from '@appica/ui-react/switch'
 import { useEffect, useState } from 'react'
 
-import { cloudflareStart, cloudflareStop, errorText, type CloudflareStatus, type ConfigPatch, type StatusView } from '../lib/api.ts'
+import { cloudflareStart, cloudflareStop, errorText, type CloudflareStatus, type StatusView } from '../lib/api.ts'
 import { t } from '../lib/i18n/index.ts'
 import { InfoRow, ToneValue } from './InfoRow.tsx'
 
@@ -25,11 +25,9 @@ type Props = {
   status: StatusView
   /** 动作之后通知外层刷新一次 `/api/relay/status`（连接卡那行也跟着变）。 */
   onChanged?: () => void
-  /** 保存命名隧道配置（/api/relay/config）；未传时隐藏配置栏（老宿主 / 只读场景）。 */
-  saveConfig?: (patch: ConfigPatch) => Promise<void> | void
 }
 
-export function CloudflarePanel({ status, onChanged, saveConfig }: Props) {
+export function CloudflarePanel({ status, onChanged }: Props) {
   /** 一次 start/stop 请求在飞：开关期间禁用，防止连点。 */
   const [busy, setBusy] = useState(false)
   /** 最近一次 start/stop 失败的原因（网络错误或回包里的 message）；成功或下一次操作前清空。 */

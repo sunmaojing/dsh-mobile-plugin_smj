@@ -10,7 +10,7 @@
 import { Button } from '@appica/ui-react/button'
 import { Card } from '@appica/ui-react/card'
 
-import type { ConfigPatch, StatusView } from '../lib/api.ts'
+import type { StatusView } from '../lib/api.ts'
 import { t } from '../lib/i18n/index.ts'
 import { CloudflarePanel } from './CloudflarePanel.tsx'
 
@@ -21,11 +21,9 @@ type Props = {
   status: StatusView
   /** 动作之后刷新一次宿主状态（连接状态卡那行也跟着变）。 */
   onChanged: () => void
-  /** 保存命名隧道配置（/api/relay/config）。 */
-  saveConfig?: (patch: ConfigPatch) => Promise<void> | void
 }
 
-export function CloudflarePage({ open, onOpenChange, status, onChanged, saveConfig }: Props) {
+export function CloudflarePage({ open, onOpenChange, status, onChanged }: Props) {
   if (!open) return null
 
   return (
@@ -39,7 +37,7 @@ export function CloudflarePage({ open, onOpenChange, status, onChanged, saveConf
 
       <Card frame="solid">
         <div className="flex flex-col gap-3 p-4">
-          <CloudflarePanel status={status} onChanged={onChanged} saveConfig={saveConfig} />
+          <CloudflarePanel status={status} onChanged={onChanged} />
         </div>
       </Card>
     </>
