@@ -378,7 +378,9 @@ test('命名隧道：named 模式 spawn 参数是 tunnel run --token，URL 用�
   assert.equal(st.url, 'https://relay.example.com', '显示层提前给出自定义域名（与快速隧道 banner 一致，显示可早于连接）');
   assert.deepEqual(published, [], '连接边缘前不发布给总控');
   assert.equal(spawns.length, 1);
-  assert.deepEqual(spawns[0].args, ['tunnel', 'run', '--token', token, '--no-autoupdate']);
+  // `tunnel run` 子命令不认 `--no-autoupdate`（传了会 Incorrect Usage + 打印帮助 + exit 0），
+  // 所以这条命令只有这三个参数；写死断言防它被顺手加回去。
+  assert.deepEqual(spawns[0].args, ['tunnel', 'run', '--token', token]);
   children[0].stderr.emit('data', `${REGISTERED}\n`);
   assert.equal(namedRunner.status().running, true);
   assert.equal(namedRunner.status().url, 'https://relay.example.com', '命名隧道 URL 就是自定义域名');
