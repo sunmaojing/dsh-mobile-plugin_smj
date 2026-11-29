@@ -23,9 +23,10 @@ function fakeRunner(initial = {}) {
   };
   return {
     status: () => status,
+    setStatus(next) { status = { ...status, ...next }; },
     async start() { return status; },
     async stop() {
-      status = { ...status, running: false, starting: false, url: '' };
+      status = { ...status, running: false, starting: false, runningMode: '', url: '' };
       if (listeners.gone) listeners.gone();
       return status;
     },
@@ -64,7 +65,7 @@ function mountWith(runner, state) {
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 /** 注入回环判据的挂载：信号与「有没有别的公网线路」都由测试现给。 */
-function mountGated(runner, state, { signals, route }) {
+function mountGated(runner, state, { signals, route, runEffects = true }) {
   const updates = [];
   const settings = {
     update: async (patch) => {
@@ -81,7 +82,7 @@ function mountGated(runner, state, { signals, route }) {
     portOf: () => 52831,
     signals: () => signals(),
     hasUsableRoute: () => route(),
-    ctx: { get: () => ({ runner }), effect: (fn) => fn() },
+    ctx: { get: () => ({ runner }), effect: (fn) => runEffects ? fn() : () => {} },
     name: 'test',
   });
   return { api, updates };
@@ -90,7 +91,7 @@ function mountGated(runner, state, { signals, route }) {
 test('兜底：回环被遮蔽且无可用线路才起，先备份再收起手填地址', async () => {
   const state = { cloudflareUrl: '', manualLanUrl: 'https://mine.example.com', manualTcpUrl: '', manualIpv6Url: '', manualIpv4Url: '' };
   const runner = fakeRunner();
-  const { api, updates } = mountGated(runner, state, { signals: () => ({ needsBypass: true }), route: () => false });
+  const { api, updates } = mountGated(runner, state, { signals: () => ({ needsBypass: true }), route: () => false, runEffects: false });
   await api.reconcile(true);
   // 备份那次把原值存进备份字段，紧接着一次把四个手填格清空。
   assert.deepEqual(updates[0], { cloudflareFallbackBackup: { manualLanUrl: 'https://mine.example.com', manualIpv6Url: '', manualIpv4Url: '', manualTcpUrl: '' } });
@@ -182,6 +183,100 @@ test('重启 / 热重载：mount 时先撤掉上一次运行留下的那条地�
   assert.deepEqual(updates, [{ cloudflareUrl: '' }], '上一条隧道已经不在，旧地址先撤掉，等这轮真连上再写');
 });
 
+test('旧配置中固定隧道启动前迁移快速兜底关闭偏好', async () => {
+  const state = {
+    cloudflareUrl: '', cloudflareTunnelMode: 'named', cloudflareTunnelToken: 'test-token',
+    cloudflareHostname: 'fixed.example.com', cloudflareNamedEnabled: true,
+  };
+  const runner = fakeRunner({ enabled: false });
+  runner.shouldAutoStart = () => false;
+  let starts = 0;
+  runner.start = async () => {
+    starts += 1;
+    assert.equal(state.cloudflareFallbackEnabled, false, '持久化旧开关后才启动固定隧道');
+    runner.setStatus({ running: true, starting: false, runningMode: 'named', url: 'https://fixed.example.com' });
+    return runner.status();
+  };
+  const { api, updates } = mountGated(runner, state, { signals: () => ({ needsBypass: false }), route: () => true, runEffects: false });
+  await api.reconcile(true);
+  assert.equal(starts, 1);
+  assert.deepEqual(updates[0], { cloudflareFallbackEnabled: false });
+  assert.equal(api.status().fallbackEnabled, false);
+});
+
+test('固定隧道已启用时启动不受快速兜底关闭标记影响', async () => {
+  const state = {
+    cloudflareUrl: '', cloudflareTunnelMode: 'named', cloudflareTunnelToken: 'test-token',
+    cloudflareHostname: 'fixed.example.com', cloudflareNamedEnabled: true, cloudflareFallbackEnabled: false,
+  };
+  const runner = fakeRunner({ enabled: false });
+  runner.shouldAutoStart = () => false;
+  const starts = [];
+  runner.start = async () => {
+    starts.push(1);
+    runner.setStatus({ running: true, starting: false, runningMode: 'named', url: 'https://fixed.example.com' });
+    return runner.status();
+  };
+  const { api } = mountGated(runner, state, { signals: () => ({ needsBypass: false }), route: () => true, runEffects: false });
+  await api.reconcile(true);
+  assert.equal(starts.length, 1, '固定开关启用后启动命名隧道，即使快速兜底已关闭');
+  assert.equal(api.status().runningMode, 'named');
+  assert.equal(api.status().fallbackEnabled, false, '启动固定隧道不应打开快速兜底');
+});
+
+test('固定隧道进程退出后仍保留它的错误状态', () => {
+  const state = {
+    cloudflareUrl: '', cloudflareTunnelMode: 'named', cloudflareTunnelToken: 'test-token',
+    cloudflareHostname: 'fixed.example.com', cloudflareNamedEnabled: true,
+  };
+  // 真 runner 的 status() 会带明文 tunnelToken；这里刻意注入，验证接线层一定剥掉。
+  const runner = fakeRunner({ running: false, runningMode: '', mode: 'named', configError: 'cloudflared exited', tunnelToken: 'test-token' });
+  const { api } = mountGated(runner, state, { signals: () => ({ needsBypass: false }), route: () => true, runEffects: false });
+  assert.equal(api.status().configError, 'cloudflared exited');
+  assert.equal(api.status().tokenConfigured, true, '只回显凭据是否存在');
+  assert.equal(Object.hasOwn(api.status(), 'tunnelToken'), false, '状态对象不得包含隧道 token（即使 runner 回显了）');
+});
+test('关闭快速兜底偏好不会停止固定隧道', async () => {
+  const state = {
+    cloudflareUrl: LIVE, cloudflareTunnelMode: 'named', cloudflareTunnelToken: 'test-token',
+    cloudflareHostname: 'fixed.example.com', cloudflareNamedEnabled: true, cloudflareFallbackEnabled: true,
+  };
+  const runner = fakeRunner({ running: true, runningMode: 'named', url: LIVE });
+  let stops = 0;
+  runner.stop = async () => { stops += 1; return runner.status(); };
+  const { api } = mountGated(runner, state, { signals: () => ({ needsBypass: false }), route: () => true, runEffects: false });
+  state.cloudflareFallbackEnabled = false;
+  await api.reconcile();
+  assert.equal(stops, 0, '兜底偏好变化不能停掉固定隧道进程');
+  assert.equal(api.status().runningMode, 'named');
+  assert.equal(api.status().fallbackEnabled, false);
+});
+
+test('关闭固定隧道后按独立兜底开关切回快速隧道', async () => {
+  const state = {
+    cloudflareUrl: LIVE, cloudflareTunnelMode: 'named', cloudflareTunnelToken: 'test-token',
+    cloudflareHostname: 'fixed.example.com', cloudflareNamedEnabled: true, cloudflareFallbackEnabled: true,
+  };
+  const runner = fakeRunner({ running: true, runningMode: 'named', url: LIVE });
+  const calls = [];
+  runner.stop = async () => {
+    calls.push('stop');
+    runner.setStatus({ running: false, starting: false, runningMode: '', url: '' });
+    return runner.status();
+  };
+  runner.start = async () => {
+    calls.push('start');
+    runner.setStatus({ running: true, starting: false, runningMode: state.cloudflareNamedEnabled ? 'named' : 'quick', url: LIVE });
+    return runner.status();
+  };
+  const { api } = mountGated(runner, state, { signals: () => ({ needsBypass: true }), route: () => false, runEffects: false });
+  state.cloudflareNamedEnabled = false;
+  await api.reconcile();
+  assert.deepEqual(calls, ['stop', 'start']);
+  assert.equal(api.status().runningMode, 'quick');
+  assert.equal(api.status().fallbackEnabled, true);
+});
+
 test('宿主自带的 runner 已经连着就不误清当前地址', async () => {
   const state = { cloudflareUrl: LIVE };
   const runner = fakeRunner({ running: true, url: LIVE });
@@ -189,3 +284,4 @@ test('宿主自带的 runner 已经连着就不误清当前地址', async () => 
   await settle();
   assert.deepEqual(updates, [], '这条地址此刻真的能用，不能因为一次重载就撤掉');
 });
+

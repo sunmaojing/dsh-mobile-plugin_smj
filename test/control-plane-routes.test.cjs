@@ -182,7 +182,7 @@ test('改配置的路由逐字段校验，不接受任意键', () => {
   assert.notEqual(at, -1);
   const end = source.indexOf('registerRoute', at + 1);
   const route = source.slice(at, end < 0 ? at + 1600 : end);
-  for (const field of ['relayUrl', 'lanEnabled', 'lanPort', 'name', 'pairingPolicy', 'registerSecret', 'preferredLanAddress', 'manualLanUrl', 'manualIpv6Url', 'desktopPhoneIcon', 'desktopComputerIcon']) {
+  for (const field of ['relayUrl', 'lanEnabled', 'lanPort', 'name', 'pairingPolicy', 'registerSecret', 'preferredLanAddress', 'manualLanUrl', 'manualIpv6Url', 'desktopPhoneIcon', 'desktopComputerIcon', 'cloudflareFallbackEnabled', 'cloudflareNamedEnabled']) {
     assert.ok(route.includes(`patch.${field}`), `config 路由必须逐字段校验并只写白名单字段，缺 ${field}`);
   }
   // 端口范围与注册密钥长度是防呆，别被"顺手清理"掉。
@@ -431,6 +431,20 @@ test('行为：侧边栏图标开关只认布尔值，与其余配置写进同�
     assert.equal(Object.prototype.hasOwnProperty.call(badCalls[0], 'desktopComputerIcon'), false);
     assert.equal(badCalls[0].name, 'ok', '其余合法字段照旧写入');
   }
+});
+
+test('Cloudflare 两个线路开关只接受布尔值并分别落盘', async () => {
+  const calls = [];
+  const table = controlRoutes({ state: {}, settingsCalls: calls });
+  const saved = {};
+  await table.get('/api/relay/config')({ method: 'POST', body: { cloudflareFallbackEnabled: false, cloudflareNamedEnabled: true } }, saved);
+  assert.equal(saved.status, 200);
+  assert.deepEqual(calls[0], { cloudflareFallbackEnabled: false, cloudflareNamedEnabled: true });
+
+  const badCalls = [];
+  const badTable = controlRoutes({ state: {}, settingsCalls: badCalls });
+  await badTable.get('/api/relay/config')({ method: 'POST', body: { cloudflareFallbackEnabled: 'false', cloudflareNamedEnabled: 1 } }, {});
+  assert.deepEqual(badCalls[0], {}, '非布尔值不得覆盖各自的开关');
 });
 
 test('行为：二维码按 ?relayUrl= 预览出码，且不把预览地址写进配置', async () => {

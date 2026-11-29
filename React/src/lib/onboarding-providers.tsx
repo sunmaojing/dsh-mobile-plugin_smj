@@ -10,7 +10,7 @@
  */
 import type { ComponentType } from 'react'
 
-import type { StatusView } from './api.ts'
+import type { ConfigPatch, StatusView } from './api.ts'
 import { PROVIDERS, providersOfRegion, type NetworkProvider, type NetworkRegion } from './network-region.ts'
 import { CloudflarePage } from '../components/CloudflarePage.tsx'
 import { FrpProviderPage } from '../components/FrpProviderPage.tsx'
@@ -22,6 +22,7 @@ export type ProviderPanelProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   status: StatusView
+  saveConfig: (patch: ConfigPatch) => Promise<void> | void
   /** ZeroNews 那页要它来禁按钮；引导页不跑全局 busy，传空串即可。 */
   busy?: string
   /** 面板里做过动作后让引导页重读一次宿主状态。 */
@@ -89,7 +90,7 @@ const PROVIDER_SETUP: Record<NetworkProvider, SetupEntry> = {
     primary: true,
     ready: ({ status }) => Boolean(status.cloudflare?.running && status.cloudflare?.url),
     Page: (props) => (
-      <CloudflarePage open={props.open} onOpenChange={props.onOpenChange} status={props.status} onChanged={props.onChanged ?? (() => {})} />
+      <CloudflarePage open={props.open} onOpenChange={props.onOpenChange} status={props.status} saveConfig={props.saveConfig} onChanged={props.onChanged ?? (() => {})} />
     ),
   },
 }

@@ -8,8 +8,7 @@
  *
  * 宿主侧的守护进程、路由另有测试钉着；这条只钉面板：
  *   1. 「连接状态」卡在 TCP 直连那一行下面新起一行「Cloudflare 兜底」，带一颗「管理」按钮；
- *   2. 点「管理」打开的 CloudflareDialog 里有开关，开调 `/api/cloudflare/start`、关调 `/stop`，
- *      请求中禁用、失败行内红字，状态行能读出「可用 / 运行中 / 错误」；
+ *   2. 两颗 Cloudflare 开关分别保存快速兜底与固定隧道偏好，宿主协调共享进程；失败行内提示，状态行只反映对应线路；
  *   3. 网络配置弹窗那扇已经搬走，不再留第二份实现；
  *   4. api.ts 提供接口与状态类型，中英等十一门语言词条齐平。
  */
@@ -37,11 +36,33 @@ test('ConnectionCard 在 TCP 行下面新起一行 Cloudflare 兜底，带「管
   assert.match(card, /t\('panel\.(cf|tailcat)\.manage'\)|panel\.cloudflare\.manage/, '「管理」按钮文案走字典');
 });
 
-test('CloudflarePanel 有开关，开→start、关→stop，请求中禁用', () => {
+test('ConnectionCard 在固定隧道行提供独立开关，只能对已配置的 named route 操作', () => {
+  const card = read('React', 'src', 'components', 'ConnectionCard.tsx');
+  const at = card.indexOf("label={t('panel.cloudflare.namedTunnelTitle')}");
+  const row = card.slice(at, card.indexOf('</InfoRow>', at));
+  assert.ok(at > 0, '固定隧道独立行存在');
+  assert.match(row, /<Switch/, '固定隧道行有自己的开关');
+  assert.match(row, /checked=\{cloudflare\?\.namedEnabled/, '开关读 namedEnabled 而非进程状态');
+  assert.match(row, /namedConfigured/, '未配置 token/域名时禁用开关');
+  assert.match(card, /cloudflareNamedEnabled: enabled/, '开关只写命名隧道偏好');
+  assert.match(card, /if \(typeof cf\?\.namedEnabled === 'boolean'\) patch\.cloudflareNamedEnabled = cf\.namedEnabled/, '编辑现有配置保留显式开关值；旧宿主缺字段时不隐式改开关')
+  assert.match(card, /if \(token\.trim\(\)\) patch\.cloudflareTunnelToken = token\.trim\(\)/, '不回显 token，空输入不覆盖已保存密钥');
+});
+
+test('CloudflarePanel 开关写快速兜底偏好，固定进程运行不冒充 quick 状态', () => {
+  const panel = read('React', 'src', 'components', 'CloudflarePanel.tsx');
+  assert.match(panel, /cf\.fallbackEnabled \?\? cf\.enabled/, '使用独立兜底偏好，兼容旧宿主');
+  assert.match(panel, /cloudflareRouteMode\(cf\) === 'quick'/, '空的 runningMode 回退到独立启用偏好，而非配置模式');
+  assert.match(panel, /function cloudflareRouteMode\(cf: CloudflareStatus \| null\)/, '明确区分配置模式与实际运行模式');
+  assert.match(panel, /saveConfig\(\{ cloudflareFallbackEnabled: next \}\)/, '兜底开关只写快速兜底偏好')
+  assert.doesNotMatch(panel, /cloudflareStart\(|cloudflareStop\(/, '控制面根据持久偏好协调生命周期');
+});
+
+test('CloudflarePanel 有快速兜底开关，偏好写盘中禁用', () => {
   const panel = read('React', 'src', 'components', 'CloudflarePanel.tsx');
   assert.match(panel, /from '@appica\/ui-react\/switch'/, '复用现有的 Switch 组件，别另造一个');
   assert.match(panel, /<Switch/, '要渲染 Switch');
-  assert.match(panel, /next \? await cloudflareStart\(\) : await cloudflareStop\(\)/, '开走 start、关走 stop');
+  assert.match(panel, /await saveConfig\(\{ cloudflareFallbackEnabled: next \}\)/, '保存独立兜底偏好');
   assert.match(panel, /setBusy\(true\)/, '请求开始置忙');
   assert.match(panel, /setBusy\(false\)/, '请求结束清忙');
   assert.match(panel, /disabled=\{disabled\}/, '开关的禁用态要接上');
@@ -59,7 +80,7 @@ test('CloudflarePanel 状态行复用 InfoRow / 状态点，从传入的 status.
   assert.match(panel, /panel\.cloudflare\.url/, '运行中要能显示当前地址');
   assert.match(panel, /cf\.running/, '运行态按 cf.running 判');
   assert.match(panel, /cf\.error/, '错误态按 cf.error 判');
-  assert.match(panel, /cf\?\.waitingForPort && status\.lan\?\.error \? status\.lan\.error/, '等端口时带出局域网真实错误');
+  assert.match(panel, /quickStarting && cf\?\.waitingForPort && status\.lan\?\.error \? status\.lan\.error/, '等端口时带出局域网真实错误');
 });
 
 test('连接卡的 Cloudflare 行在等待端口时也带出局域网错误', () => {
@@ -70,14 +91,13 @@ test('连接卡的 Cloudflare 行在等待端口时也带出局域网错误', ()
 test('CloudflarePanel 失败按现有方式在行下给红字提示', () => {
   const panel = read('React', 'src', 'components', 'CloudflarePanel.tsx');
   assert.match(panel, /error \? <p className="text-xs text-error">\{error\}<\/p> : null/, '失败沿用现有的红字提示');
-  assert.match(panel, /errorText\(err\)/, '网络层错误也要变成一句人话');
-  assert.match(panel, /reply\.error\?\.message/, '回包里的失败原因要透出来');
+  assert.match(panel, /errorText\(err\)/, '保存接口错误也要变成一句人话');
 });
 
 test('CloudflareDialog 只做窗口外壳，内容交给共用的 CloudflarePanel', () => {
   const dialog = read('React', 'src', 'components', 'CloudflareDialog.tsx');
   assert.match(dialog, /import \{ CloudflarePanel \} from '\.\/CloudflarePanel\.tsx'/, '内容来自共用组件');
-  assert.match(dialog, /<CloudflarePanel status=\{status\} onChanged=\{onChanged\} saveConfig=\{saveConfig\} \/>/, '弹窗只把状态、回调与保存通道传下去');
+  assert.match(dialog, /<CloudflarePanel status=\{status\} saveConfig=\{saveConfig\} onChanged=\{onChanged\} \/>/, '弹窗把状态、配置保存和刷新回调传给共享组件');
   assert.doesNotMatch(dialog, /cloudflareStart|cloudflareStop/, '开关与请求逻辑只在 CloudflarePanel 一份');
 });
 
@@ -102,6 +122,10 @@ test('api.ts 提供 cloudflareStart / cloudflareStop，打对路径，并给状�
   for (const field of ['available', 'enabled', 'running', 'url', 'error', 'startedAt', 'starting', 'retrying', 'waitingForPort']) {
     assert.match(api, new RegExp(`\\b${field}[?]?:`), `CloudflareStatus 要带 ${field}`);
   }
+  assert.match(api, /tokenConfigured\?: boolean/, '状态只能回是否配置，不能回显隧道 token')
+  assert.doesNotMatch(api.slice(api.indexOf('export type CloudflareStatus'), api.indexOf('export type CloudflareActionReply')), /tunnelToken\?: string/, '敏感 token 仅允许写入，不属于状态类型')
+  assert.match(api, /cloudflareFallbackEnabled\?: boolean/, '配置接口允许保存快速兜底开关')
+  assert.match(api, /cloudflareNamedEnabled\?: boolean/, '配置接口允许保存固定隧道开关')
   assert.match(api, /cloudflare\?: CloudflareStatus \| null/, 'StatusView 要带上 cloudflare 这一格');
   const view = api.slice(api.indexOf('export type StatusView'));
   const at = view.indexOf('cloudflare?:');

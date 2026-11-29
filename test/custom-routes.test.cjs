@@ -151,6 +151,17 @@ test('customRoutesOf 归一形状并被 configOf / schema 接纳', () => {
   assert.equal(customRoutesOf(Array.from({ length: 20 }, (_, i) => ({ url: `https://${i}.example.com` }))).length, 16);
 });
 
+test('Cloudflare 旧偏好投影保留缺省状态，避免普通保存覆盖 disabled 标记迁移', () => {
+  const legacy = configOf({ cloudflareTunnelMode: 'named' });
+  assert.equal(legacy.cloudflareFallbackEnabled, undefined, '快速兜底的旧开关由运行时读取 disabled 标记');
+  assert.equal(legacy.cloudflareNamedEnabled, undefined, '升级后的固定隧道必须显式启用，避免意外公开');
+  const parsed = RemoteControlSettingsSchema({ ...legacy, name: 'test' });
+  assert.equal(parsed.cloudflareFallbackEnabled, undefined, '普通配置写入不会把旧兜底偏好固化为默认开启');
+  assert.equal(configOf({ cloudflareFallbackEnabled: false }).cloudflareFallbackEnabled, false);
+  assert.equal(configOf({ cloudflareNamedEnabled: false, cloudflareTunnelMode: 'named' }).cloudflareNamedEnabled, false);
+});
+
+
 test('心跳 /status 也下发通用线路，手机端才能平时看到', () => {
   const fs = require('node:fs');
   const path = require('node:path');

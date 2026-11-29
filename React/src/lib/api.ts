@@ -108,7 +108,17 @@ export type FrpStatus = {
 export type CloudflareStatus = {
   available: boolean
   enabled: boolean
+  /** 快速隧道兜底开关，与固定隧道开关独立；旧宿主缺字段时由 UI 回退到 enabled。 */
+  fallbackEnabled?: boolean
+  /** 固定命名隧道独立开关。 */
+  namedEnabled?: boolean
+  /** token 与域名是否都已配置。 */
+  namedConfigured?: boolean
+  /** 服务端只返回是否配置，不回显可用于重新连接隧道的敏感 token。 */
+  tokenConfigured?: boolean
   running: boolean
+  /** 当前进程实际运行模式，配置切换时用于判断是否需要替换进程。 */
+  runningMode?: 'quick' | 'named' | ''
   /** 建好隧道后 cloudflared 报出的公网地址（`https://xxx.trycloudflare.com`）；还没建好是空串。 */
   url: string
   error: string
@@ -119,8 +129,6 @@ export type CloudflareStatus = {
   waitingForPort: boolean
   /** 当前隧道模式：`quick` = 匿名快速隧道，`named` = 命名隧道（自定义域名）。 */
   mode?: 'quick' | 'named'
-  /** 隧道 token（仅 named 模式下有值）：Cloudflare 面板创建隧道时给的那串，直接喂给 cloudflared。 */
-  tunnelToken?: string
   /** 从 token 解出的隧道 ID（仅 named 模式下有值，用于显示 / 核对）。 */
   tunnelId?: string
   /** 自定义域名（仅 named 模式下有值）。 */
@@ -698,6 +706,10 @@ export type ConfigPatch = {
    * 命名模式下配合 `cloudflareTunnelToken` / `cloudflareHostname` 使用。
    */
   cloudflareTunnelMode?: 'quick' | 'named'
+  /** 快速隧道兜底开关，与固定隧道独立。 */
+  cloudflareFallbackEnabled?: boolean
+  /** 固定命名隧道开关。 */
+  cloudflareNamedEnabled?: boolean
   /** 隧道 token（Cloudflare 面板创建隧道时复制的那串）。空串合法，表示清掉。 */
   cloudflareTunnelToken?: string
   /** 自定义域名（hostname），命名隧道入口。空串合法，表示清掉。 */

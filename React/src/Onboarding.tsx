@@ -908,6 +908,10 @@ export function Onboarding({ onDone }: Props) {
                 if (!next) setProviderOpen(null)
               }}
               status={status}
+              saveConfig={async (patch) => {
+                setStatus(await apiPost<StatusView>('/api/relay/config', patch))
+                await loadStatus()
+              }}
               busy=""
               onChanged={() => void loadStatus()}
             />

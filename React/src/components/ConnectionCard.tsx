@@ -26,6 +26,7 @@ import {
 } from '@appica/ui-react/dialog'
 import { Field, FieldLabel } from '@appica/ui-react/field'
 import { Input } from '@appica/ui-react/input'
+import { Switch } from '@appica/ui-react/switch'
 
 import type { AddressBook, CloudflareStatus, ConfigPatch, P2PStatus, StatusView, TailcatStatus } from '../lib/api.ts'
 import { sidecarText, timeText, tunnelText, tunnelTone, type Tone } from '../lib/format.ts'
@@ -96,6 +97,12 @@ function tailcatTone(tailcat: TailcatStatus): Tone {
   return 'warn'
 }
 
+function cloudflareRouteMode(cf: CloudflareStatus | null): NonNullable<CloudflareStatus['mode']> {
+  if (cf?.runningMode) return cf.runningMode
+  if (cf?.namedEnabled !== undefined) return cf.namedEnabled ? 'named' : 'quick'
+  return cf?.mode || 'quick'
+}
+
 /**
  * Cloudflare 兜底那一行字。
  *
@@ -104,18 +111,20 @@ function tailcatTone(tailcat: TailcatStatus): Tone {
  */
 function cloudflareTextKey(cf: CloudflareStatus | null): string {
   if (!cf || !cf.available) return 'panel.cloudflare.unavailable'
-  if (cf.error) return 'panel.cloudflare.error'
-  if (cf.running) return 'panel.cloudflare.running'
-  if (cf.starting || cf.retrying || cf.waitingForPort) return 'panel.cloudflare.starting'
-  if (!cf.enabled) return 'panel.cloudflare.disabled'
+  const quickActive = cloudflareRouteMode(cf) === 'quick'
+  if (cf.error && quickActive) return 'panel.cloudflare.error'
+  if (cf.running && quickActive) return 'panel.cloudflare.running'
+  if ((cf.starting || cf.retrying || cf.waitingForPort) && quickActive) return 'panel.cloudflare.starting'
+  if (!(cf.fallbackEnabled ?? cf.enabled)) return 'panel.cloudflare.disabled'
   return 'panel.cloudflare.available'
 }
 
 function cloudflareTone(cf: CloudflareStatus | null): Tone {
   if (!cf || !cf.available) return 'off'
-  if (cf.error) return 'error'
-  if (cf.running) return 'ok'
-  if (cf.starting || cf.retrying || cf.waitingForPort) return 'warn'
+  const quickActive = cloudflareRouteMode(cf) === 'quick'
+  if (cf.error && quickActive) return 'error'
+  if (cf.running && quickActive) return 'ok'
+  if ((cf.starting || cf.retrying || cf.waitingForPort) && quickActive) return 'warn'
   return 'off'
 }
 
@@ -130,34 +139,41 @@ function cloudflareTone(cf: CloudflareStatus | null): Tone {
  */
 function namedTunnelTextKey(cf: CloudflareStatus | null): string {
   if (!cf || !cf.available) return 'panel.cloudflare.unavailable'
-  if (cf.mode !== 'named') return 'panel.cloudflare.namedOff'
+  const configured = cf.namedConfigured ?? (cf.mode === 'named' && !cf.configError)
+  if (!configured) return 'panel.cloudflare.namedOff'
   if (cf.configError) return 'panel.cloudflare.namedIncomplete'
-  if (cf.running) return 'panel.cloudflare.namedRunning'
+  if (!cf.namedEnabled) return 'panel.cloudflare.namedConfigured'
+  if (cf.running && (cf.runningMode ?? cf.mode) === 'named') return 'panel.cloudflare.namedRunning'
   if (cf.starting || cf.retrying || cf.waitingForPort) return 'panel.cloudflare.starting'
   return 'panel.cloudflare.namedConfigured'
 }
 
 function namedTunnelTone(cf: CloudflareStatus | null): Tone {
   if (!cf || !cf.available) return 'off'
-  if (cf.mode !== 'named') return 'off'
+  const configured = cf.namedConfigured ?? (cf.mode === 'named' && !cf.configError)
+  if (!configured) return 'off'
   if (cf.configError) return 'error'
-  if (cf.running) return 'ok'
+  if (!cf.namedEnabled) return 'off'
+  if (cf.running && (cf.runningMode ?? cf.mode) === 'named') return 'ok'
   if (cf.starting || cf.retrying || cf.waitingForPort) return 'warn'
   return 'warn'
 }
 
-/** 固定隧道那行的详情：跑起来了给域名，配置不全给缺什么。 */
+/** 固定隧道那行的详情：有配置时给域名；启用失败时给原因。 */
 function namedTunnelDetail(cf: CloudflareStatus | null): string | undefined {
-  if (!cf || cf.mode !== 'named') return undefined
-  if (cf.configError) return cf.configError
-  if (cf.running && cf.hostname) return cf.hostname
+  const configured = cf?.namedConfigured ?? (cf?.mode === 'named' && !cf.configError)
+  if (!configured) return undefined
+  if (cf?.configError) return cf.configError
+  if (cf?.hostname) return cf.hostname
+  if (cf?.namedEnabled && !cf.running) return t('panel.cloudflare.namedNotRunning')
   return undefined
 }
 
-/** 固定隧道配了却没跑起来时挂感叹号：这是「配了没生效」唯一的可视出口。 */
+/** 固定隧道只有在用户启用后且未生效时才提示故障。 */
 function namedTunnelIssue(cf: CloudflareStatus | null, status: StatusView) {
-  if (!cf || cf.mode !== 'named') return undefined
-  if (!cf.configError && cf.running) return undefined
+  const configured = cf?.namedConfigured ?? (cf?.mode === 'named' && !cf.configError)
+  if (!cf || !configured || !cf.namedEnabled) return undefined
+  if (!cf.configError && cf.running && (cf.runningMode ?? cf.mode) === 'named') return undefined
   return <IssueMark issue={{ facts: connectionFeedbackFacts(status), title: t('panel.cloudflare.namedTunnelTitle'), detail: cf.configError || t('panel.cloudflare.namedNotRunning') }} />
 }
 
@@ -180,6 +196,16 @@ function namedTunnelIssue(cf: CloudflareStatus | null, status: StatusView) {
 export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, version, versionIssues, onStopFrp, onManageTailcat, onManageP2P, onManageCloudflare, restartError, saveConfig }: Props) {
   /** 「Cloudflare 固定隧道」的配置弹窗：点那行的「管理」才开，与上面几行同一套门户。 */
   const [namedOpen, setNamedOpen] = useState(false)
+  const [namedBusy, setNamedBusy] = useState(false)
+  const [namedToggleError, setNamedToggleError] = useState('')
+  const toggleNamed = async (enabled: boolean) => {
+    if (!saveConfig || namedBusy) return
+    setNamedBusy(true)
+    setNamedToggleError('')
+    try { await saveConfig({ cloudflareNamedEnabled: enabled }) }
+    catch (error) { setNamedToggleError(error instanceof Error ? error.message : String(error)) }
+    finally { setNamedBusy(false) }
+  }
   const tunnel = status.tunnel
   const tailcat = status.tailcat ?? null
   const p2p = status.p2p ?? null
@@ -318,8 +344,16 @@ export function ConnectionCard({ status, addressBook, busy, port, portAdjusted, 
             labelExtra={namedTunnelIssue(cloudflare, status)}
           >
             <span className="inline-flex flex-wrap items-center justify-end gap-x-2">
+              {namedToggleError ? <span className="text-xs text-error" role="alert">{namedToggleError}</span> : null}
               <ToneValue tone={namedTunnelTone(cloudflare)} text={t(namedTunnelTextKey(cloudflare))}
                 {...(namedTunnelDetail(cloudflare) ? { detail: namedTunnelDetail(cloudflare)! } : {})} />
+              <Switch
+                size="md"
+                checked={cloudflare?.namedEnabled === true}
+                disabled={namedBusy || busy !== '' || !cloudflare?.available || !(cloudflare?.namedConfigured ?? (cloudflare?.mode === 'named' && !cloudflare?.configError))}
+                onCheckedChange={(next) => void toggleNamed(next)}
+                aria-label={t('panel.cloudflare.namedTunnelTitle')}
+              />
               <Button variant="ghost" size="sm" onClick={() => setNamedOpen(true)}>
                 {t('panel.tailcat.manage')}
               </Button>
@@ -422,9 +456,9 @@ function CloudflareNamedTunnelDialog({ open, onOpenChange, status, saveConfig }:
   saveConfig: (patch: ConfigPatch) => Promise<void> | void
 }) {
   const cf = status.cloudflare ?? null
-  /** 宿主回显的指纹：mode|token|hostname。只有它真的变了才回填草稿。 */
-  const hostEcho = `${cf?.mode ?? 'quick'}|${cf?.tunnelToken ?? ''}|${cf?.hostname ?? ''}`
-  const [token, setToken] = useState(cf?.tunnelToken ?? '')
+  /** 宿主只回 tokenConfigured，不回显密钥；token 输入框留空时不改已有值。 */
+  const hostEcho = `${cf?.mode ?? 'quick'}|${cf?.hostname ?? ''}`
+  const [token, setToken] = useState('')
   const [host, setHost] = useState(cf?.hostname ?? '')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
@@ -434,7 +468,6 @@ function CloudflareNamedTunnelDialog({ open, onOpenChange, status, saveConfig }:
     if (busy) return
     if (appliedEcho.current === hostEcho) return
     appliedEcho.current = hostEcho
-    setToken(cf?.tunnelToken ?? '')
     setHost(cf?.hostname ?? '')
   }, [hostEcho]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -444,11 +477,14 @@ function CloudflareNamedTunnelDialog({ open, onOpenChange, status, saveConfig }:
     setBusy(true)
     setNote(null)
     try {
-      await saveConfig({
+      const patch: ConfigPatch = {
         cloudflareTunnelMode: 'named',
-        cloudflareTunnelToken: token.trim(),
         cloudflareHostname: host.trim().replace(/\/+$/, ''),
-      })
+      }
+      if (token.trim()) patch.cloudflareTunnelToken = token.trim()
+      if (typeof cf?.namedEnabled === 'boolean') patch.cloudflareNamedEnabled = cf.namedEnabled
+      await saveConfig(patch)
+      setToken('')
       setNote({ ok: true, text: t('panel.cloudflare.namedSaved') })
     } catch (err) {
       setNote({ ok: false, text: t('panel.cloudflare.applyFailed', { message: (err as Error)?.message || String(err) }) })
@@ -463,7 +499,7 @@ function CloudflareNamedTunnelDialog({ open, onOpenChange, status, saveConfig }:
     setBusy(true)
     setNote(null)
     try {
-      await saveConfig({ cloudflareTunnelMode: 'quick', cloudflareTunnelToken: '', cloudflareHostname: '' })
+      await saveConfig({ cloudflareTunnelMode: 'quick', cloudflareTunnelToken: '', cloudflareHostname: '', cloudflareNamedEnabled: false })
       setNote({ ok: true, text: t('panel.cloudflare.namedRemoved') })
     } catch (err) {
       setNote({ ok: false, text: t('panel.cloudflare.applyFailed', { message: (err as Error)?.message || String(err) }) })
@@ -485,9 +521,10 @@ function CloudflareNamedTunnelDialog({ open, onOpenChange, status, saveConfig }:
           <Field>
             <FieldLabel htmlFor="cf-named-token">{t('panel.cloudflare.tunnelToken')}</FieldLabel>
             <Input
-              inputProps={{ id: 'cf-named-token', className: 'font-mono' }}
+              inputProps={{ id: 'cf-named-token', className: 'font-mono', type: 'password' }}
               value={token}
-              placeholder="eyJhIjoi..."
+              placeholder={cf?.tokenConfigured ? '••••••••' : 'eyJhIjoi...'}
+              title={cf?.tokenConfigured ? 'Leave blank to keep the current token' : undefined}
               disabled={busy}
               onChange={(event) => setToken(event.target.value)}
             />

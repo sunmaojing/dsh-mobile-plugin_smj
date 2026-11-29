@@ -594,6 +594,7 @@ export function Console() {
         open={page === 'global/cloudflare'}
         onOpenChange={(next) => (next ? openProvider('cloudflare') : backToRegion('global'))}
         status={status}
+        saveConfig={saveConfig}
         onChanged={() => void loadStatus()}
       />
 
@@ -601,7 +602,7 @@ export function Console() {
 
       <P2PDialog open={p2pOpen} onOpenChange={setP2POpen} onChanged={() => void loadStatus()} />
 
-      <CloudflareDialog open={cloudflareOpen} onOpenChange={setCloudflareOpen} status={status} onChanged={() => void loadStatus()} />
+      <CloudflareDialog open={cloudflareOpen} onOpenChange={setCloudflareOpen} status={status} saveConfig={saveConfig} onChanged={() => void loadStatus()} />
 
       <PortDialog
         open={portOpen}

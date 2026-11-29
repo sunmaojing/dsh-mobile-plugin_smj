@@ -10,7 +10,7 @@
 import { Button } from '@appica/ui-react/button'
 import { Card } from '@appica/ui-react/card'
 
-import type { StatusView } from '../lib/api.ts'
+import type { ConfigPatch, StatusView } from '../lib/api.ts'
 import { t } from '../lib/i18n/index.ts'
 import { CloudflarePanel } from './CloudflarePanel.tsx'
 
@@ -19,11 +19,12 @@ type Props = {
   /** 返回（false）回地区页；换页由外层按 hash 处理。 */
   onOpenChange: (open: boolean) => void
   status: StatusView
-  /** 动作之后刷新一次宿主状态（连接状态卡那行也跟着变）。 */
+  saveConfig: (patch: ConfigPatch) => Promise<void> | void
+  /** 保存后刷新宿主状态（连接状态卡那行也跟着变）。 */
   onChanged: () => void
 }
 
-export function CloudflarePage({ open, onOpenChange, status, onChanged }: Props) {
+export function CloudflarePage({ open, onOpenChange, status, saveConfig, onChanged }: Props) {
   if (!open) return null
 
   return (
@@ -37,7 +38,7 @@ export function CloudflarePage({ open, onOpenChange, status, onChanged }: Props)
 
       <Card frame="solid">
         <div className="flex flex-col gap-3 p-4">
-          <CloudflarePanel status={status} onChanged={onChanged} />
+          <CloudflarePanel status={status} saveConfig={saveConfig} onChanged={onChanged} />
         </div>
       </Card>
     </>
